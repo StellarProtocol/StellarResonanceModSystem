@@ -321,17 +321,22 @@ internal sealed partial class UGuiTextInput
         if (focused) TrackSelection();   // InputElement.InsertRequest (.Insert.cs) — remember the caret for a later pick
         if (_multiLine) TickTextArea(focused);
 
-        if (!focused) return;
-        // Replace the (suppressed) Alt-to-free-cursor: keep the cursor free so the user can always click out.
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.None;
-        if (Input.GetKeyDown(KeyCode.Escape)) Defocus();
+        if (focused)
+        {
+            // Replace the (suppressed) Alt-to-free-cursor: keep the cursor free so the user can always click out.
+            Cursor.visible = true;
+            Cursor.lockState = CursorLockMode.None;
+            if (Input.GetKeyDown(KeyCode.Escape)) Defocus();
+        }
+        Companion?.AfterTick(FieldFocused);   // ComboBoxElement (.Companion.cs); fresh focus = after this frame's Esc
     }
 
     /// <summary>Restores the cursor if we were forcing it free, then drops the field ref. Call before the
     /// owning canvas is destroyed so we never strand a forced-free cursor.</summary>
     public void Destroy()
     {
+        try { Companion?.FieldDestroyed(); } catch { /* an owner's teardown must not strand the cursor restore below */ }
+        Companion = null;
         if (_wasFocused)
         {
             Cursor.visible = _savedCursorVisible;

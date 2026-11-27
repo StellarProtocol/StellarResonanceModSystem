@@ -132,7 +132,10 @@ public sealed partial class WindowInteractionTicker : MonoBehaviour
     {
         TickPerFrame();   // .PerFrame.cs — renderer-owned per-rendered-frame work (TMP glyph prewarm)
         var fieldFocused = Sticky != null && AnyFieldFocused();   // before the field ticks: an Esc that defocuses is the field's
-        var escLayers = EscapeForLayers();   // .Escape.cs — likewise sampled before the fields tick (a defocusing Esc is the field's)
+        // An open combo box list owns this frame's Esc (it closes the list only): sampled before the fields tick, since
+        // that Esc defocuses its field and closes it. Gates the overlay / pop-up / confirm Esc paths below (.Dismiss.cs).
+        var comboEsc = ComboOwnsEscape?.Invoke() == true;
+        var escLayers = !comboEsc && EscapeForLayers();   // .Escape.cs — likewise sampled before the fields tick (a defocusing Esc is the field's)
         SyncUiScale();
         TickScrollInput();      // .ScrollViews.cs — wheel / press over a Stellar list: stop its fling, mark it user-driven
         TickScrollActivity();   // .PixelPerfect.cs — latch USER list-scroll motion so SyncPixelPerfect covers it too
@@ -154,8 +157,8 @@ public sealed partial class WindowInteractionTicker : MonoBehaviour
 
         var openedPopup = Input.GetMouseButtonDown(1) && TickRightClick();
         TickEscapeLayers(escLayers);   // .Escape.cs — StackLayer.OnEscape; BEFORE the pop-up / confirm Esc paths (it defers to them)
-        TickDismissables(openedPopup);
-        TickConfirmHosts();   // .Confirm.cs — Esc / hidden host cancels an open modal confirm
+        TickDismissables(openedPopup, comboEsc);
+        TickConfirmHosts(comboEsc);   // .Confirm.cs — Esc / hidden host cancels an open modal confirm
         TickRenderHostZoom();
         TickChartZoom();   // .ChartPan.cs
         SyncResizeGripVisibility();

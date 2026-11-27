@@ -209,6 +209,7 @@ internal sealed partial class WindowBuilder
             case InputElement inp: BuildInput(inp, parent, token); break;      // .Widgets.cs
             case TextAreaElement ta: BuildTextArea(ta, parent, token); break;  // .Widgets.cs
             case DropdownElement dd: BuildDropdown(dd, parent, token); break;  // .Dropdown.cs
+            case ComboBoxElement cbx: BuildComboBox(cbx, parent, token); break;  // .ComboBox.cs
             case ScrollElement sc: BuildScroll(sc, parent, token); break;      // .Widgets.cs
             case ColorPickerElement cp: BuildColorPicker(cp, parent, token); break; // .ColorPicker.cs
             case SwatchElement sw: BuildSwatch(sw, parent, token); break;       // .Preview.cs
