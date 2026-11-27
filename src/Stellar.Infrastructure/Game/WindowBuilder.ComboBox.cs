@@ -45,11 +45,16 @@ internal sealed partial class WindowBuilder
     private void BuildComboBox(ComboBoxElement cb, Transform parent, WindowToken token)
     {
         // One host so the pill/field swap is one slot to the parent layout (an inactive child takes no room).
+        // Width behaves like the Pill DropdownElement's bubble: the host reports flexibleWidth 0 (its LayoutElement out-ranks
+        // the HLG's own report), so a Row never stretches it and Width stays its preferred/min width; but a parent that
+        // FORCE-expands (CellElement(Weight: n), a Column) widens the host, and childForceExpandWidth passes that width on
+        // to the pill / field (+ its ▾), whose own flexibleWidth is 0. Without it the host filled the cell and its child didn't.
         var host = UGuiPrimitives.NewChild("ComboBox", parent);
+        host.AddComponent<LayoutElement>().flexibleWidth = 0f;
         var hlg = host.AddComponent<HorizontalLayoutGroup>();
         hlg.spacing = 0f; hlg.childAlignment = TextAnchor.MiddleLeft;
         hlg.childControlWidth = true; hlg.childControlHeight = true;
-        hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
+        hlg.childForceExpandWidth = true; hlg.childForceExpandHeight = false;
 
         var combo = new ComboBox(this, cb, token);
         if (cb.Mode == ComboBoxMode.Pick)
@@ -67,6 +72,7 @@ internal sealed partial class WindowBuilder
         var go = field.Build(host, singleLine: true);
         var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
         le.preferredWidth = cb.Width > 0f ? cb.Width : 120f; le.flexibleWidth = 0f;   // Pick + hug: re-set to the pill at open
+        if (cb.Width > 0f) le.minWidth = cb.Width;   // = the Pill trigger's floor (its fixed inner Cell); a stretching host only widens
         field.SetFont(_assets.MenuFont);
         field.ApplyStyle(_assets.BubbleBg(ComboRadius) ?? _assets.Capsule, ComboInputBg, ComboInputText, ComboTextPad);
         field.ReserveRight(pick ? ComboChevronInset + PillDdChevronW + ComboTextGap

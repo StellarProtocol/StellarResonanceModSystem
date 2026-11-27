@@ -53,12 +53,16 @@ internal sealed partial class WindowBuilder
         private bool Enabled => Element.Enabled?.Invoke() ?? true;
 
         // ── opening ──────────────────────────────────────────────────────────────────────────────────────────────────
-        // Pick: the pill was clicked (its screen rect). The field takes the pill's place and width, empty, with the hint.
-        internal void OpenFromPill(WindowRect rect)
+        // Pick: the pill was clicked. The field takes the pill's place and width, empty, with the hint. The list anchors to
+        // the PILL's own rendered rect (the whole stretched capsule in a weighted cell), not the clicked rect: the caption
+        // Selectable inside it can be narrower than the pill.
+        internal void OpenFromPill(WindowRect clicked)
         {
             if (Pill == null || _open) return;
-            if (Element.Width <= 0f && FieldGo.GetComponent<LayoutElement>() is { } le)
-                le.preferredWidth = Mathf.Max(80f, Pill.GetComponent<RectTransform>().rect.width);
+            var pillRt = Pill.GetComponent<RectTransform>();
+            var rect = pillRt != null ? ScreenRectOf(pillRt) : clicked;
+            if (Element.Width <= 0f && pillRt != null && FieldGo.GetComponent<LayoutElement>() is { } le)
+                le.preferredWidth = Mathf.Max(80f, pillRt.rect.width);   // hug mode; a stretching host widens it anyway
             _hidePending = false;
             Pill.SetActive(false);
             FieldGo.SetActive(true);

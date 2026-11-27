@@ -65,7 +65,9 @@ public sealed record ComboRow(string Label)
 /// parameters (binary compatibility). Since framework 2.36.0.</para></summary>
 /// <param name="Mode">Pick (value must be a row) or TypeOrPick (free text + suggestions).</param>
 /// <param name="Rows">The list rows, read when the list opens.</param>
-/// <param name="Width">Width in px of the closed control (the pill or the field). Pick: 0 = hug the caption.</param>
+/// <param name="Width">Preferred (and minimum) width in px of the closed control (the pill or the field); Pick: 0 = hug the caption.
+/// Like the Pill <see cref="DropdownElement"/>, a parent that stretches its child — a <c>CellElement(Weight: n)</c> or a column —
+/// widens the pill / field (with its ▾) to fill it; a row never stretches it.</param>
 public sealed record ComboBoxElement(ComboBoxMode Mode, Func<IReadOnlyList<ComboRow>> Rows, float Width = 180f) : HudElement
 {
     /// <summary><see cref="ComboBoxMode.Pick"/>: the closed pill's caption, polled every refresh. Separate from the rows,
@@ -109,7 +111,8 @@ public sealed record ComboBoxElement(ComboBoxMode Mode, Func<IReadOnlyList<Combo
     /// scroll.</summary>
     public int MaxVisibleRows { get; init; } = 8;
 
-    /// <summary>Width in px of the floating list. 0 (default) = the width of the closed control.</summary>
+    /// <summary>Width in px of the floating list. 0 (default) = the closed control's actual rendered width (a stretched pill /
+    /// field included).</summary>
     public float ListWidth { get; init; }
 
     /// <summary>Polled every refresh; <c>false</c> = disabled: the recessed look, no opening, and (TypeOrPick) a read-only
