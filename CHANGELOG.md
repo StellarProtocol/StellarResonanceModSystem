@@ -14,7 +14,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
-## [Unreleased]
+## [2.36.0] - 2026-11-30
 _**2.36.0** (minor) — combo box and every pose. Adds `ComboBoxElement` (`ComboBoxMode`, `ComboRow`): a list searchable by typing, or a text field with suggestions; and `IEmotes.All` / `IEmotes.AllChanged` + `EmoteInfo.Kind` (`EmoteKind`): every body pose in the game. Photo captures keep bloom (HDR capture target). Additive; no plugin rebuild._
 ### Added
 - Plugins can now show lists you can search by typing, or type your own value with suggestions.
