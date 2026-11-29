@@ -15,9 +15,11 @@ public sealed class EmoteServiceTests
         public bool Ready { get; set; } = true;
         public readonly List<string> Chunks = new();
         public string? Next;
+        public string? CatalogNext = "ok ";   // the All chunk (EmoteCatalog) answers separately from the wheel chunks
         public void DoString(string chunk) => Chunks.Add(chunk);
         public bool TryReadGlobalBool(string key, out bool value) { value = false; return false; }
-        public string? ReadGlobalString(string key) => key == EmoteService.OutGlobal ? Next : null;
+        public string? ReadGlobalString(string key) =>
+            key != EmoteService.OutGlobal ? null : Chunks[^1].Contains("EmoteTableMgr") ? CatalogNext : Next;
         public bool TryReadGlobalNumber(string key, out double value) { value = 0; return false; }
     }
 
@@ -37,7 +39,7 @@ public sealed class EmoteServiceTests
         Assert.Equal("Wave", s.Unlocked[0].Name);
         Assert.False(s.Unlocked[0].Looping);
         Assert.True(s.Unlocked[1].Looping);
-        Assert.Contains("GetExpressionShowDataByType", lua.Chunks[0]);
+        Assert.Contains("GetExpressionShowDataByType", lua.Chunks[1]);   // [0] = the All chunk
     }
 
     [Fact]

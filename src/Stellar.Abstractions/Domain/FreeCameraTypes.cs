@@ -35,12 +35,28 @@ public enum CameraReleaseReason
     Error,
 }
 
-/// <summary>One emote (pose) the local player has unlocked, as the game's emote wheel lists it.</summary>
+/// <summary>One emote (pose): an unlocked one as the game's emote wheel lists it (<c>IEmotes.Unlocked</c>), or any body
+/// pose in the game's tables (<c>IEmotes.All</c>).</summary>
 /// <param name="Id">The game's emote/action id.</param>
 /// <param name="Name">Display name in the client's language.</param>
 /// <param name="IconPath">Game asset path of the icon (load it with <c>IGameAssets.LoadByPath</c>).</param>
 /// <param name="Looping">True for a held (looping) pose, false for a one-shot action.</param>
-public sealed record EmoteInfo(int Id, string Name, string IconPath, bool Looping);
+public sealed record EmoteInfo(int Id, string Name, string IconPath, bool Looping)
+{
+    /// <summary>Whose pose it is (2.36.0). Init-only, NOT a constructor parameter: a new positional parameter would change
+    /// the constructor every compiled plugin calls.</summary>
+    public EmoteKind Kind { get; init; } = EmoteKind.Player;
+}
+
+/// <summary>Whose pose an <see cref="EmoteInfo"/> is.</summary>
+public enum EmoteKind
+{
+    /// <summary>A player emote: a single-person body action of the emote wheel, unlocked or not.</summary>
+    Player = 0,
+    /// <summary>A photo-partner NPC body action (the game offers these only for its photo partners). Made for NPC bodies:
+    /// on a player it may look wrong or not play at all.</summary>
+    Npc = 1,
+}
 
 /// <summary>Outcome of asking the game to play an emote.</summary>
 public enum EmoteResult
