@@ -19,7 +19,7 @@ public sealed class FreeCameraContractTests
     [InlineData(typeof(IInputShield), 3)]      // + IsPointerOverGameUi (2.22.0 Photo Studio game UI in the free camera)
     [InlineData(typeof(IInputShieldHandle), 8)]
     [InlineData(typeof(ISceneFreeze), 4)]
-    [InlineData(typeof(IEmotes), 3)]
+    [InlineData(typeof(IEmotes), 5)]          // + All, AllChanged (2.36.0 every pose)
     [InlineData(typeof(ICombatState), 2)]
     [InlineData(typeof(IEntityPicker), 1)]
     public void Contract_member_counts_are_pinned(Type contract, int expected)

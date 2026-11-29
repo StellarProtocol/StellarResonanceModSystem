@@ -15,9 +15,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > summary line under the version heading is also repo-only.
 
 ## [Unreleased]
-_**2.36.0** (minor, in progress) — combo box. Adds `ComboBoxElement` (`ComboBoxMode`, `ComboRow`; Abstractions 2.36.0): a list searchable by typing, or a text field with suggestions. Additive (a new element; every option is init-only); no plugin rebuild._
+_**2.36.0** (minor) — combo box and every pose. Adds `ComboBoxElement` (`ComboBoxMode`, `ComboRow`): a list searchable by typing, or a text field with suggestions; and `IEmotes.All` / `IEmotes.AllChanged` + `EmoteInfo.Kind` (`EmoteKind`): every body pose in the game. Photo captures keep bloom (HDR capture target). Additive; no plugin rebuild._
 ### Added
 - Plugins can now show lists you can search by typing, or type your own value with suggestions.
+- Photo plugins can now offer every pose in the game, not only the ones you have unlocked.
 ### Fixed
 - Photos taken with photo plugins now keep the glow from bright light, such as a rim light on hair, just like the live view.
 ### Developer notes
@@ -29,6 +30,10 @@ _**2.36.0** (minor, in progress) — combo box. Adds `ComboBoxElement` (`ComboBo
 - Keys: ↑/↓/Enter/Esc never reach the game (the field is focused, so `KeyboardInputGate` holds the game keyboard; the submit grace covers Enter). The single-line field's ↑/↓ caret jump is undone per frame. While a list is open the ticker gives that frame's Esc to the combo alone: `TickDismissables`, `TickConfirmHosts` and `StackLayer.OnEscape` skip it (`WindowInteractionTicker.ComboOwnsEscape`). Pure rules in `ComboBoxRules` (unit-tested: `ComboBoxRulesTests`).
 - The capture camera now renders into a float target (`DefaultHDR`, else `ARGBHalf`) with `allowHDR` forced for that render, then blits into the unchanged 8-bit photo target, so bloom sees values above 1.0. ReShade, isolated captures and the readback keep the same 8-bit texture as before (`UnityFrameGrabber.Hdr.cs`).
 - `STELLAR_CAPTURE_LDR=1` forces the old direct 8-bit render. The chosen format is logged once per session.
+- **`IEmotes.All`** (`IReadOnlyList<EmoteInfo>`): emote-table rows with `Type` 1 (Action), `EmoteType` 1 or 2 (CommonAction / LoopAction), `IsShow != "0"` and an action-table row, in the player range 9001–9214 (`Kind = Player`, id order) then the photo-partner range 10001–10083 (`Kind = Npc`, id order). Excludes faces, two-person (EmoteType 3), prop (5) and combination (6) actions, pets and hidden rows. Release_4.7 tables: 177 player + 75 NPC rows. Deliberately not built from `EmoteGroupTable` group 1 (its `EmoteId` list is empty in the extracted table). Names and icons are the emote-table `Name` / `Icon`, as `Unlocked` reads them (client language).
+- Read in one Lua chunk (`GetRow(id, true)` over the two ranges; no error log for gaps) at the same moments as `Unlocked` (login, zone change once the world is stable), never per call. **`IEmotes.AllChanged`** fires only when the list differs (id, name, kind), before `UnlockedChanged` in the same refresh. Empty until in the world. Pure row filter in `EmoteCatalog.Classify` (unit-tested: `EmoteCatalogTests`).
+- **`EmoteInfo.Kind`** (`EmoteKind { Player = 0, Npc = 1 }`) is an init-only property, default `Player`; the positional record constructor is unchanged, so compiled callers keep working. `Unlocked` entries stay `Player`.
+- `IPoseTarget.PlayAction` docs: any id from `All` works locally (no unlock check: the framework path is `ZAnimActionPlayMgr.PlayAction` behind the game's play-time `CheckEmoteCondition`, which can refuse with the game's own tip). `PlayAsync` stays wheel-only (the game's `ExpressionVM.PlayAction` syncs to the server).
 
 ## [2.35.0] - 2026-11-23
 _**2.35.0** (minor) — rich chat links. Decodes hypertext (position / item / player / home / blueprint shares, loot-roll and guild notices) and voice messages onto `ChatMessage`, and adds position share / track (`IChatPositionShare`, inherited by `IChat`), plus Esc for in-window overlays (`StackLayer.OnEscape`) and a corner-following resize grip. Additive (init-only props, new base interface); no plugin rebuild._

@@ -53,7 +53,7 @@ public interface IPosing
     /// times a second. Reading a person who has no posed copy allocates only the game interop's two small per-call object
     /// wrappers (entity and model lookup).</summary>
     /// <param name="person">The entity to read.</param>
-    /// <param name="actionId">The emote/action id (the ids of <see cref="IEmotes.Unlocked"/>); 0 when false.</param>
+    /// <param name="actionId">The emote/action id (the ids of <see cref="IEmotes.All"/>); 0 when false.</param>
     /// <param name="moment">How far it has played, 0–1 (the held point while held); −1 when false.</param>
     bool TryGetCurrentAction(EntityId person, out int actionId, out float moment);
 
@@ -71,8 +71,11 @@ public interface IPoseTarget
     /// <summary>Where this target stands.</summary>
     PoseTargetState State { get; }
 
-    /// <summary>Plays an action (an emote id from <see cref="IEmotes.Unlocked"/>) on this person, without telling other
-    /// players. Makes the copy / model on first use.</summary>
+    /// <summary>Plays an action (any emote id from <see cref="IEmotes.All"/>, unlocked or not — there is no unlock check)
+    /// on this person, locally, without telling other players. The game's play-time condition (<c>CheckEmoteCondition</c>,
+    /// e.g. not while swimming) still applies and shows its own tip: then <see cref="PoseResult.Refused"/>. An
+    /// <see cref="EmoteKind.Npc"/> pose is made for NPC bodies and may look wrong or not move on a player. Makes the
+    /// copy / model on first use.</summary>
     /// <param name="actionId">The emote/action id.</param>
     PoseResult PlayAction(int actionId);
 
