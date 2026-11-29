@@ -14,6 +14,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+_**2.36.0** (minor, in progress) — every pose. Adds `IEmotes.All` / `IEmotes.AllChanged` and `EmoteInfo.Kind` (`EmoteKind`; Abstractions 2.36.0): every body pose in the game's tables, unlocked or not, for local posing. Additive (interface members only the framework implements; init-only property); no plugin rebuild._
+### Added
+- Photo plugins can now offer every pose in the game, not only the ones you have unlocked.
+### Developer notes
+- **`IEmotes.All`** (`IReadOnlyList<EmoteInfo>`): emote-table rows with `Type` 1 (Action), `EmoteType` 1 or 2 (CommonAction / LoopAction), `IsShow != "0"` and an action-table row, in the player range 9001–9214 (`Kind = Player`, id order) then the photo-partner range 10001–10083 (`Kind = Npc`, id order). Excludes faces, two-person (EmoteType 3), prop (5) and combination (6) actions, pets and hidden rows. Release_4.7 tables: 177 player + 75 NPC rows. Deliberately not built from `EmoteGroupTable` group 1 (its `EmoteId` list is empty in the extracted table). Names and icons are the emote-table `Name` / `Icon`, as `Unlocked` reads them (client language).
+- Read in one Lua chunk (`GetRow(id, true)` over the two ranges; no error log for gaps) at the same moments as `Unlocked` (login, zone change once the world is stable), never per call. **`IEmotes.AllChanged`** fires only when the list differs (id, name, kind), before `UnlockedChanged` in the same refresh. Empty until in the world. Pure row filter in `EmoteCatalog.Classify` (unit-tested: `EmoteCatalogTests`).
+- **`EmoteInfo.Kind`** (`EmoteKind { Player = 0, Npc = 1 }`) is an init-only property, default `Player`; the positional record constructor is unchanged, so compiled callers keep working. `Unlocked` entries stay `Player`.
+- `IPoseTarget.PlayAction` docs: any id from `All` works locally (no unlock check: the framework path is `ZAnimActionPlayMgr.PlayAction` behind the game's play-time `CheckEmoteCondition`, which can refuse with the game's own tip). `PlayAsync` stays wheel-only (the game's `ExpressionVM.PlayAction` syncs to the server).
+
 ## [2.35.0] - 2026-11-23
 _**2.35.0** (minor) — rich chat links. Decodes hypertext (position / item / player / home / blueprint shares, loot-roll and guild notices) and voice messages onto `ChatMessage`, and adds position share / track (`IChatPositionShare`, inherited by `IChat`), plus Esc for in-window overlays (`StackLayer.OnEscape`) and a corner-following resize grip. Additive (init-only props, new base interface); no plugin rebuild._
 ### Added

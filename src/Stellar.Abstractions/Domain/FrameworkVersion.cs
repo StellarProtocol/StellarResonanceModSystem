@@ -19,6 +19,9 @@ public static class FrameworkVersion
     /// <summary>
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
+    /// 2.36.0 adds <c>IEmotes.All</c> + <c>IEmotes.AllChanged</c>: every body pose in the game's tables, unlocked or not, for local
+    /// posing, and <c>EmoteInfo.Kind</c> (<c>EmoteKind</c> Player / Npc photo-partner action). Additive (interface members only the
+    /// framework implements; an init-only property, no record constructor change).
     /// 2.35.0 adds rich chat links: <c>ChatMessage.Hypertext</c> (<c>ChatHypertext</c> — ordered text/link <c>ChatTextSegment</c>s,
     /// raw <c>ChatPlaceholder</c>s; position / item / player / home / blueprint shares and loot-roll notices) and <c>ChatMessage.Voice</c>
     /// (<c>ChatVoice</c> length + transcript), plus <c>IChatPositionShare</c> (inherited by <c>IChat</c>): <c>GetSharePosition</c>,
@@ -483,5 +486,5 @@ public static class FrameworkVersion
     /// lookup (periodic freeze); 1.4.0 added <c>IWindowControl.SetVisiblePersist</c>
     /// plus the native-UI grab-box / cutscene-reposition fixes.
     /// </summary>
-    public const string Value = "2.35.0";
+    public const string Value = "2.36.0";
 }
