@@ -14,7 +14,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
-## [Unreleased]
+## [2.35.1] - 2026-11-30
+_**2.35.1** (patch) — photo captures keep bloom: the capture camera renders into an HDR target and resolves into the unchanged 8-bit photo. Runtime-only; no API change, no plugin rebuild._
 ### Fixed
 - Photos taken with photo plugins now keep the glow from bright light, such as a rim light on hair, just like the live view.
 ### Developer notes
