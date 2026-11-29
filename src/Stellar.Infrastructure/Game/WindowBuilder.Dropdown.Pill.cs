@@ -38,6 +38,24 @@ internal sealed partial class WindowBuilder
     // Baked once: a white anti-aliased down-pointing chevron, tinted MenuMuted at the use-site (see PillChevronSprite).
     private static Sprite? _pillChevronSprite;
 
+    // What a house pill trigger shows and does (the Pill dropdown and the Pick-mode combo box share one builder). A
+    // record struct: STELLAR0003 caps BuildPillTrigger at 5 parameters. Null colour funcs = the built-in look; Enabled
+    // null = always enabled (the dropdown never sets it, so its trigger is unchanged).
+    private readonly record struct PillTriggerSpec(Func<string> Caption, float Width, float CornerRadius, Action<WindowRect> OnClick)
+    {
+        public Func<ColorRgba>? RestFill { get; init; }
+        public Func<ColorRgba>? HoverFill { get; init; }
+        public Func<ColorRgba>? LabelColor { get; init; }
+        public Func<bool>? Enabled { get; init; }
+    }
+
+    private void BuildPillDropdownTrigger(DropdownElement dd, Transform parent, WindowToken token)
+        // DropdownElement.FillColorFn / HoverFillColorFn / LabelColorFn (2.30.0, opt-in): null = the built-in look.
+        => BuildPillTrigger(new PillTriggerSpec(() => PillDdCaption(dd), dd.Width, dd.CornerRadius, rect => OpenDropdown(token, rect, dd))
+        {
+            RestFill = dd.FillColorFn, HoverFill = dd.HoverFillColorFn, LabelColor = dd.LabelColorFn,
+        }, parent, token);
+
     // Trigger: Bubble{FillColorFn} → Selectable{Bare} → Row[strut, bold caption, ▾, strut] — the house PillButton
     // composed from the framework's own elements, so the rounded fill, polled caption, live colours, hover and click
     // all reuse the validated Bubble/Selectable/Text paths. Bare: no inset and no default hover wash (the hover is the
@@ -47,32 +65,31 @@ internal sealed partial class WindowBuilder
     // > 0 bakes the fill sprite at that radius, CAPPED at height/2 − 1 = 13: the sliced fill's min size is 2r+2, so
     // r = 14 drew a 30 px pill (measured in-game). Any request ≥ 13 is the same exact 28 px capsule; 0 stays 0. The fill is the trigger's ONLY visual — the Bare
     // Selectable paints clear in every state, there is no outline or press tint — so rounding it rounds rest AND hover.
-    private void BuildPillDropdownTrigger(DropdownElement dd, Transform parent, WindowToken token)
+    // Disabled (spec.Enabled false): the recessed fill + faint label/▾ (Stellar-Design-Language rule 22), no hover, no click.
+    // Returns the pill's root (the Bubble) so a caller can hide/show it.
+    // The caption + ▾ GROUP is centred in the pill (house PillButton: Row(Center)). The caption hugs its text.
+    // The ▾ is an IMAGE, not a glyph: the TMP bold face has no "▾" — in-game a TMP "▾" reported a ZERO preferred
+    // size (first 0×0, then 10×0 inside a Width-10 Cell, whose VLG gives a child its PREFERRED height) and drew
+    // nothing; a plain Text "▾" falls back to a taller OS face and grows the row (ChatTools hit both → 8×5 image).
+    // The slot is a fixed 8×5 Spacer placeholder; AttachPillChevron hangs the tinted image on it after the build.
+    // 0.01 gaps = a real zero gap (Gap 0 means the default 8).
+    private Transform BuildPillTrigger(PillTriggerSpec spec, Transform parent, WindowToken token)
     {
         var hovered = false;
-        // DropdownElement.FillColorFn / HoverFillColorFn / LabelColorFn (2.30.0, opt-in): null = the built-in look.
-        ColorRgba Rest() => dd.FillColorFn?.Invoke() ?? PillNeutral();
-        ColorRgba Fill() => !hovered ? Rest() : dd.HoverFillColorFn?.Invoke() ?? Over(WithA(_assets.MenuText, 0.08f), Rest());
-        ColorRgba Label() => dd.LabelColorFn?.Invoke() ?? EnsureContrast(ToRgba(_assets.MenuText), Fill(), 4.5f);
-
-        string Caption() => PillDdCaption(dd);
-
-        // The caption + ▾ GROUP is centred in the pill (house PillButton: Row(Center)). The caption hugs its text.
-        // The ▾ is an IMAGE, not a glyph: the TMP bold face has no "▾" — in-game a TMP "▾" reported a ZERO preferred
-        // size (first 0×0, then 10×0 inside a Width-10 Cell, whose VLG gives a child its PREFERRED height) and drew
-        // nothing; a plain Text "▾" falls back to a taller OS face and grows the row (ChatTools hit both → 8×5 image).
-        // The slot is a fixed 8×5 Spacer placeholder; AttachPillChevron hangs the tinted image on it after the build.
-        // 0.01 gaps = a real zero gap (Gap 0 means the default 8).
+        bool En() => spec.Enabled?.Invoke() ?? true;
+        ColorRgba Rest() => !En() ? PillDisabledFill() : spec.RestFill?.Invoke() ?? PillNeutral();
+        ColorRgba Fill() => !hovered || !En() ? Rest() : spec.HoverFill?.Invoke() ?? Over(WithA(_assets.MenuText, 0.08f), Rest());
+        ColorRgba Label() => !En() ? PillDisabledLabel() : spec.LabelColor?.Invoke() ?? EnsureContrast(ToRgba(_assets.MenuText), Fill(), 4.5f);
         var group = new RowElement(new HudElement[]
         {
-            new TextElement(Caption, Color: () => Label(),
-                NoWrap: true, FontSize: PillDdFontSize) { Bold = true, Ellipsize = dd.Width > 0f },
+            new TextElement(spec.Caption, Color: () => Label(),
+                NoWrap: true, FontSize: PillDdFontSize) { Bold = true, Ellipsize = spec.Width > 0f },
             new SpacerElement(PillDdChevronGap, 0f),
             new SpacerElement(PillDdChevronW, PillDdChevronH),   // ▾ slot (index 2) — see AttachPillChevron
         }, Gap: 0.01f, Justify: RowJustify.Center);
         // Width 0 → the pill hugs the group; Width > 0 → a fixed inner Cell makes the pill exactly Width, the group centred
         // in it (a caption longer than the room shrinks toward its min width 0 and is ellipsized).
-        var inner = dd.Width > 0f ? Mathf.Max(0f, dd.Width - 2f * PillDdPadX) : 0f;
+        var inner = spec.Width > 0f ? Mathf.Max(0f, spec.Width - 2f * PillDdPadX) : 0f;
         var row = new RowElement(new HudElement[]
         {
             new SpacerElement(PillDdPadX, PillDdHeight - 2f * Mathf.Abs(PillDdCaptionLift)),   // + the nudge padding = 28
@@ -86,16 +103,22 @@ internal sealed partial class WindowBuilder
             OnHover = on => hovered = on,
             OnClickWithRect = rect =>
             {
-                if (SuppressClickInEditMode(token)) return;   // Classic gets this from BuildButton; Selectable doesn't
-                OpenDropdown(token, rect, dd);
+                if (!En() || SuppressClickInEditMode(token)) return;   // Classic gets edit-mode from BuildButton; Selectable doesn't
+                spec.OnClick(rect);
             },
         })
         {
-            FillColorFn = () => Fill(), PaddingX = 0f, PaddingY = 0f, CornerRadius = BubbleGeometry.CapRadius(dd.CornerRadius, PillDdHeight),
+            FillColorFn = () => Fill(), PaddingX = 0f, PaddingY = 0f, CornerRadius = BubbleGeometry.CapRadius(spec.CornerRadius, PillDdHeight),
         };
         BuildElement(pill, parent, token);
-        AttachPillChevron(parent.GetChild(parent.childCount - 1), inner > 0f, token, dd.LabelColorFn);
+        var bubble = parent.GetChild(parent.childCount - 1);
+        // The ▾ follows a custom caption colour; with an Enabled func it also dims while disabled (polled per refresh).
+        var chevronColor = spec.Enabled == null ? spec.LabelColor
+            : () => !En() ? PillDisabledLabel() : spec.LabelColor?.Invoke() ?? ToRgba(_assets.MenuMuted);
+        AttachPillChevron(bubble, inner > 0f, token, chevronColor);
+        return bubble;
     }
+
 
     private static string PillDdCaption(DropdownElement dd)
     {
@@ -282,6 +305,17 @@ internal sealed partial class WindowBuilder
     // Same math as the plugins' Plugin.Style.cs (Over / Mix / EnsureContrast); pure struct math, no allocation.
     private ColorRgba PillPanel() => Over(new ColorRgba(0f, 0f, 0f, 0.20f), ToRgba(_assets.MenuBackground));
     private ColorRgba PillNeutral() => Over(WithA(_assets.MenuMuted, 0.22f), PillPanel());
+    // Disabled = RECESSED (rule 22, StellarStyle.DisabledFill / DisabledLabel): black@0.28 sunk into the panel, and the
+    // text at ~32 % raised until it reaches 2:1 on that fill, so it is always dimmer than a pressable label.
+    private ColorRgba PillDisabledFill() => Over(new ColorRgba(0f, 0f, 0f, 0.28f), PillPanel());
+    private ColorRgba PillDisabledLabel()
+    {
+        var bg = PillDisabledFill();
+        var lb = Luminance(bg);
+        var a = 0.32f;
+        while (a < 1f && Contrast(Luminance(Over(WithA(_assets.MenuText, a), bg)), lb) < 2f) a += 0.04f;
+        return Over(WithA(_assets.MenuText, Mathf.Min(1f, a)), bg);
+    }
 
     private static ColorRgba ToRgba(Color c) => new(c.r, c.g, c.b, c.a);
     private static Color ToColor(ColorRgba c) => new(c.R, c.G, c.B, c.A);

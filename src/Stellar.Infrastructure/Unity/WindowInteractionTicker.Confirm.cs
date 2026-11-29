@@ -24,7 +24,9 @@ public sealed partial class WindowInteractionTicker
 
     internal readonly List<ConfirmHostReg> ConfirmHosts = new();
 
-    private void TickConfirmHosts()
+    // comboEsc: an open combo box list owns this frame's Esc (WindowInteractionTicker.Dismiss.cs ComboOwnsEscape) — it
+    // closes the list, not the confirm. The hidden-host cancel still runs.
+    private void TickConfirmHosts(bool comboEsc)
     {
         if (ConfirmHosts.Count == 0) return;
         var esc = false; var escRead = false;
@@ -36,7 +38,7 @@ public sealed partial class WindowInteractionTicker
             if (reg.Root.activeInHierarchy)
             {
                 reg.Seen = cur;
-                if (!escRead) { esc = Input.GetKeyDown(KeyCode.Escape); escRead = true; }
+                if (!escRead) { esc = !comboEsc && Input.GetKeyDown(KeyCode.Escape); escRead = true; }
                 if (!esc) continue;
             }
             else if (!ReferenceEquals(reg.Seen, cur)) continue;   // never shown with this request yet: keep it

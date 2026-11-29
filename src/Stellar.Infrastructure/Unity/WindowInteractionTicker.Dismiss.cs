@@ -14,12 +14,19 @@ public sealed partial class WindowInteractionTicker
     // window's Root rect, invokes Dismiss. Polled per render frame so a one-frame click edge is never missed.
     internal readonly List<(RectTransform Root, Action Dismiss)> Dismissables = new();
 
+    // True while a ComboBoxElement list is open (WindowBuilder.ComboOwnsEscape, wired by WindowRenderer.Canvas.cs). That Esc
+    // belongs to the combo alone: its own session closes the list (restoring the old value), so the pop-up dismiss below,
+    // the confirm cancel and StackLayer.OnEscape skip the same press — one Esc must not also close the pop-up WINDOW the
+    // combo sits in. Sampled once per frame in UpdateBody (a delegate call + two field reads).
+    internal Func<bool>? ComboOwnsEscape;
+
     // Click-away / Escape dismiss for popups (per render frame, so no edge is missed). suppressMouse = a
-    // right-click opened/moved a popup THIS frame (don't let that same click also dismiss it); Escape still works.
-    private void TickDismissables(bool suppressMouse)
+    // right-click opened/moved a popup THIS frame (don't let that same click also dismiss it); Escape still works,
+    // unless comboEsc (an open combo list owns this Esc — see ComboOwnsEscape).
+    private void TickDismissables(bool suppressMouse, bool comboEsc)
     {
         if (Dismissables.Count == 0) return;
-        var esc = Input.GetKeyDown(KeyCode.Escape);
+        var esc = !comboEsc && Input.GetKeyDown(KeyCode.Escape);
         var mouse = !suppressMouse && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1));
         if (!esc && !mouse) return;
         var mp = Input.mousePosition;
