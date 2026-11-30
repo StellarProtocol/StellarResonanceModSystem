@@ -75,6 +75,12 @@ public sealed record ComboBoxElement(ComboBoxMode Mode, Func<IReadOnlyList<Combo
     /// <c>&lt;color&gt;</c> span). <c>null</c> = an empty pill, so always set it in Pick mode.</summary>
     public Func<string>? Caption { get; init; }
 
+    /// <summary><see cref="ComboBoxMode.Pick"/>: draw <see cref="Caption"/> as a prompt ("Pick someone to hide") — muted,
+    /// regular weight, at the left of the pill with the ▾ at its right edge — instead of the bold centred value. Fixed at
+    /// build. The caption and ▾ span <see cref="Width"/>, so give the full width you want (a stretching parent widens the
+    /// pill's fill, not that span). Default false. Since framework 2.37.0.</summary>
+    public bool CaptionIsPlaceholder { get; init; }
+
     /// <summary><see cref="ComboBoxMode.Pick"/>: index of the current row in <see cref="Rows"/> (drawn selected), read when
     /// the list opens; -1 or null = none. TypeOrPick marks the row whose value equals <see cref="Value"/> instead.</summary>
     public Func<int>? Selected { get; init; }

@@ -88,6 +88,7 @@ public sealed partial class BootstrapPlugin
     {
         if (_partyVisibilityRefresh.TryTake(_clientState!.IsWorldActive)) _visibilityBackend?.RefreshPartyVisibility();
         _characterHides?.Drain();   // two field reads unless a membership change / rebuilt weapon is pending
+        TickPeople();               // Wiring.People.cs — one field read unless someone is hidden
         if (!_photoReassertPending) return;
         _photoReassertPending = false;
         _sceneVisibility?.Reassert();

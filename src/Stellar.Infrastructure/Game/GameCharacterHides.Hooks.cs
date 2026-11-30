@@ -50,21 +50,28 @@ internal sealed partial class GameCharacterHides
         catch (Exception ex) { WarnOnce("hooks", "per-character hide hooks not installed: " + ex.Message); }
     }
 
+    // Runs for EVERY entity the game adds (bullets and monsters too): with nothing requested and no person hidden it is
+    // one field compare; a non-player costs one more set lookup unless the person rule hides it (OnPersonAdded).
     private void OnEntityAdded(object? arg)
     {
-        if (_requested == VisibilityLayers.None) return;
-        if (!OnMainThread) { _membershipDirty = true; return; }
+        if (_requested == VisibilityLayers.None && !_people.Active) return;
+        if (!OnMainThread)
+        {
+            if (_requested != VisibilityLayers.None) _membershipDirty = true;
+            if (_people.Active) _peopleDirty = true;
+            return;
+        }
         if (_entities.Live(arg) is not { } entity) return;
         var uuid = _entities.Uuid(entity);
-        if (!IsPlayerUuid(uuid)) return;
+        if (!IsPlayerUuid(uuid)) { OnPersonAdded(entity, uuid, isPlayer: false); return; }
         var local = _entities.PlayerUuid();
         if (uuid == local)
         {
-            LocalPlayerRebuilt?.Invoke();
-            OnLocalRebuilt("entity added");
+            if (_requested != VisibilityLayers.None) { LocalPlayerRebuilt?.Invoke(); OnLocalRebuilt("entity added"); }
+            OnPersonAdded(entity, uuid, isPlayer: true);   // show-only without you on the list: you are hidden again
             return;
         }
-        if (!CharacterHideRules.Needed(_requested) || !Resolve()) return;
+        if ((!CharacterHideRules.Needed(_requested) && !_people.Active) || !Resolve()) return;
         var relation = RelationOf(entity, uuid, local);
         Step(entity, uuid, relation);
         OnEntityStepped(uuid, relation);

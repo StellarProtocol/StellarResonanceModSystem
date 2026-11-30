@@ -46,6 +46,15 @@ internal sealed partial class GameCharacterHides
         _log.Info($"[PhotoVis] local player rebuilt ({why}) -> Me/Weapon re-assert next tick");
     }
 
+    private int _peopleLines;
+
+    partial void OnPeoplePass(string why)
+    {
+        if (!StellarDiagnostics.IsEnabled || _peopleLines++ >= MaxPassLines) return;
+        _log.Info($"[PhotoVis] people pass={why} showOnly={_people.ShowOnly} listed={_people.Listed.Count} " +
+                  $"hiddenNow={_personHidden.Count} npcHeld={_npcBodies.Count} entities={_seenEntities} chars={_seenChars}");
+    }
+
     partial void OnMembershipChangedLogged(string why)
     {
         if (!StellarDiagnostics.IsEnabled || _eventLines++ >= MaxEventLines) return;

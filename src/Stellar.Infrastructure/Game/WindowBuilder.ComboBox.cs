@@ -60,7 +60,7 @@ internal sealed partial class WindowBuilder
         if (cb.Mode == ComboBoxMode.Pick)
             combo.Pill = BuildPillTrigger(new PillTriggerSpec(() => cb.Caption?.Invoke() ?? "", cb.Width, ComboRadius, combo.OpenFromPill)
             {
-                Enabled = cb.Enabled,
+                Enabled = cb.Enabled, Placeholder = cb.CaptionIsPlaceholder,
             }, host.transform, token).gameObject;
         BuildComboField(combo, cb, host.transform, token);
     }

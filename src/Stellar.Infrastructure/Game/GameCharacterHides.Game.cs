@@ -67,14 +67,16 @@ internal sealed partial class GameCharacterHides
         return true;
     }
 
-    /// <summary><c>ZEntityHelper.SetModelRenderVisible(entity, !hide, (EVisibleSource)28, withSummon:false,
-    /// withEffect:true, triggerNow:false)</c> — the same flags the game's own photo pass uses for characters.</summary>
-    private bool SetBodyHidden(object entity, bool hide)
+    /// <summary><c>ZEntityHelper.SetModelRenderVisible(entity, !hide, (EVisibleSource)28, withSummon, withEffect:true,
+    /// triggerNow:false)</c> — the group hides use the game photo pass's own flags (withSummon false: pets keep their own
+    /// switch); a per-person hide (2.37.0) passes withSummon true so the person's summons and Spirit Echo go with them (the
+    /// game's default, and the summon attr sync copies the flag to a summon made later).</summary>
+    private bool SetBodyHidden(object entity, bool hide, bool withSummon = false)
     {
         _bodyArgs[0] = entity;
         _bodyArgs[1] = hide ? False : True;
         _bodyArgs[2] = _privateSource;
-        _bodyArgs[3] = False;
+        _bodyArgs[3] = withSummon ? True : False;
         _bodyArgs[4] = True;
         _bodyArgs[5] = False;
         return Invoke(_setModelRenderVisible!, _bodyArgs, "body");

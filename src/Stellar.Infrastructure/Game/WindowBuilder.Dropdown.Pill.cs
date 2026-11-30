@@ -47,6 +47,8 @@ internal sealed partial class WindowBuilder
         public Func<ColorRgba>? HoverFill { get; init; }
         public Func<ColorRgba>? LabelColor { get; init; }
         public Func<bool>? Enabled { get; init; }
+        // ComboBoxElement.CaptionIsPlaceholder (2.37.0): a muted, regular-weight prompt at the left, the ▾ at the right.
+        public bool Placeholder { get; init; }
     }
 
     private void BuildPillDropdownTrigger(DropdownElement dd, Transform parent, WindowToken token)
@@ -79,14 +81,9 @@ internal sealed partial class WindowBuilder
         bool En() => spec.Enabled?.Invoke() ?? true;
         ColorRgba Rest() => !En() ? PillDisabledFill() : spec.RestFill?.Invoke() ?? PillNeutral();
         ColorRgba Fill() => !hovered || !En() ? Rest() : spec.HoverFill?.Invoke() ?? Over(WithA(_assets.MenuText, 0.08f), Rest());
-        ColorRgba Label() => !En() ? PillDisabledLabel() : spec.LabelColor?.Invoke() ?? EnsureContrast(ToRgba(_assets.MenuText), Fill(), 4.5f);
-        var group = new RowElement(new HudElement[]
-        {
-            new TextElement(spec.Caption, Color: () => Label(),
-                NoWrap: true, FontSize: PillDdFontSize) { Bold = true, Ellipsize = spec.Width > 0f },
-            new SpacerElement(PillDdChevronGap, 0f),
-            new SpacerElement(PillDdChevronW, PillDdChevronH),   // ▾ slot (index 2) — see AttachPillChevron
-        }, Gap: 0.01f, Justify: RowJustify.Center);
+        ColorRgba Label() => !En() ? PillDisabledLabel() : spec.LabelColor?.Invoke()
+            ?? (spec.Placeholder ? ToRgba(_assets.MenuMuted) : EnsureContrast(ToRgba(_assets.MenuText), Fill(), 4.5f));
+        var group = PillCaptionGroup(spec, () => Label());
         // Width 0 → the pill hugs the group; Width > 0 → a fixed inner Cell makes the pill exactly Width, the group centred
         // in it (a caption longer than the room shrinks toward its min width 0 and is ellipsized).
         var inner = spec.Width > 0f ? Mathf.Max(0f, spec.Width - 2f * PillDdPadX) : 0f;
@@ -119,6 +116,22 @@ internal sealed partial class WindowBuilder
         return bubble;
     }
 
+
+    // The trigger's caption + gap + ▾ slot (index 2 — see AttachPillChevron). Placeholder (2.37.0): the caption cell takes
+    // the room left of the ▾ (a weighted cell inside the fixed inner cell), so the prompt sits at the left and the ▾ at the
+    // right, the house picker-pill look. A hugging pill (Width 0) has no room to share: its prompt stays a hugging caption.
+    private RowElement PillCaptionGroup(PillTriggerSpec spec, Func<ColorRgba> label)
+    {
+        var caption = new TextElement(spec.Caption, Color: () => label(),
+            NoWrap: true, FontSize: PillDdFontSize) { Bold = !spec.Placeholder, Ellipsize = spec.Width > 0f };
+        var spread = spec.Placeholder && spec.Width > 0f;
+        return new RowElement(new HudElement[]
+        {
+            spread ? new CellElement(caption, Weight: 1f) : caption,
+            new SpacerElement(PillDdChevronGap, 0f),
+            new SpacerElement(PillDdChevronW, PillDdChevronH),
+        }, Gap: 0.01f, Justify: spread ? RowJustify.Left : RowJustify.Center);
+    }
 
     private static string PillDdCaption(DropdownElement dd)
     {

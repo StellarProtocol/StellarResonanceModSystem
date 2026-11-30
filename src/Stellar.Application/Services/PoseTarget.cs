@@ -200,6 +200,7 @@ internal sealed class PoseTarget : IPoseTarget
         var generation = ++_generation;
         _early = null;
         _opening = true;
+        _svc.NotifyOpening(Uuid);   // a hidden person is shown before their copy is made (IPersonVisibility)
         try
         {
             var opened = _svc.Backend.Open(Uuid, Kind, ok => OnLoaded(generation, ok));

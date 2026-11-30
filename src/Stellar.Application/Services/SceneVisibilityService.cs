@@ -11,6 +11,8 @@ internal sealed class SceneVisibilityService : ISceneVisibility
     private readonly IVisibilityBackend _backend;
     private readonly List<Token> _tokens = new();
     private VisibilityLayers _requested;
+    // IPersonVisibility's show-only mode (2.37.0): the people layers are set aside while it is on (ShowOnlyLayers).
+    private bool _showOnly;
 
     public SceneVisibilityService(IVisibilityBackend backend) => _backend = backend;
 
@@ -26,6 +28,15 @@ internal sealed class SceneVisibilityService : ISceneVisibility
         _tokens.Add(t);
         Recompute();
         return t;
+    }
+
+    /// <summary>Show-only on/off (PersonVisibilityService): while on, the layers it overrides are left out of the request
+    /// (the tokens keep them, so they come back when it ends) and <see cref="Hidden"/> no longer reports them.</summary>
+    internal void SetShowOnly(bool on)
+    {
+        if (_showOnly == on) return;
+        _showOnly = on;
+        Recompute();
     }
 
     internal void ReleaseOwner(object owner)
@@ -49,6 +60,7 @@ internal sealed class SceneVisibilityService : ISceneVisibility
                 keepParty = false;
         }
         if ((union & VisibilityLayers.OtherPlayers) != 0 && keepParty) union |= VisibilityLayers.KeepParty;
+        if (_showOnly) union = ShowOnlyLayers.Mask(union);
         if (union == _requested) return;
         _requested = union;
         Publish(_backend.Apply(union));

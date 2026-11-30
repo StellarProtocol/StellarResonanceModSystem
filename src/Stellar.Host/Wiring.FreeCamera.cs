@@ -60,6 +60,7 @@ public sealed partial class BootstrapPlugin
         _entityPicker = new EntityPickerService(entities, camera.MainCamera);
         WirePosing(log, entities, camera.MainCamera);   // Wiring.Posing.cs — needs the freeze + the client state
         WireLights(log, entities);                      // Wiring.Lights.cs — needs posing (visible models, availability)
+        WirePeople(log);                                // Wiring.People.cs — needs posing (a posed person is shown)
         _freeCamReleaser = new FreeCameraReleaser(_cameraOverride, _posing!, _sceneFreeze, _inputShield, warn, _lights);
         _sceneLeave = new SceneLeavePrefix(log);
         WireFreeCameraReleases();
@@ -143,7 +144,11 @@ public sealed partial class BootstrapPlugin
         _framework!.Update += _emoteRefreshTick;
     }
 
-    private void ReleaseFreeCamera(CameraReleaseReason reason) => _freeCamReleaser?.Release(reason);
+    private void ReleaseFreeCamera(CameraReleaseReason reason)
+    {
+        _freeCamReleaser?.Release(reason);
+        ResetPeople();   // Wiring.People.cs — the per-person hides end with the scene, like posing
+    }
 
     /// <summary>Installs the <c>Game.OnLeaveScene</c> PREFIX (same method + hooker as the lifecycle postfix) once the
     /// game type resolves.</summary>
@@ -159,7 +164,7 @@ public sealed partial class BootstrapPlugin
     }
 
     private FreeCameraServiceSet FreeCameraSet() =>
-        new(_cameraOverride!, _inputShield!, _sceneFreeze!, _emotes!, _combatState!, _entityPicker!, _posing!, _lights!);
+        new(_cameraOverride!, _inputShield!, _sceneFreeze!, _emotes!, _combatState!, _entityPicker!, _posing!, _lights!, _personVisibility);
 
     private void DisposeFreeCamera()
     {
