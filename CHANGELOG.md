@@ -14,7 +14,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
-## [Unreleased]
+## [2.37.0] - 2026-11-30
 _**2.37.0** (minor) — hide specific people. Adds `IPersonVisibility` (`IPluginServices.PersonVisibility`): hide one person at a time, or show only a chosen few, on this screen only; cleared when the scene ends, like posing. Adds `ComboBoxElement.CaptionIsPlaceholder`. Additive; no plugin rebuild. Also fixes the scene freeze: the game's own menus keep animating, and poses picked while frozen show at once._
 ### Added
 - Photo plugins can now hide specific people on your screen, or show only the people you choose.
