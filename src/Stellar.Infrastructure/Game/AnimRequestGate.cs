@@ -44,6 +44,9 @@ internal sealed class AnimRequestGate
 
     public int Tracked => _tracked.Count;
 
+    /// <summary>True while armed and <paramref name="controller"/> is gated (diagnostics: the frozen re-pose readout).</summary>
+    public bool Tracks(nint controller) => Armed && controller != 0 && _tracked.ContainsKey(controller);
+
     public int Kept => _kept.Count;
 
     /// <summary>Calls deferred this freeze (diagnostics).</summary>
