@@ -29,7 +29,8 @@ public sealed partial class BootstrapPlugin
         _posingBackend = new GamePosingBackend(calls, entities, _gameTypeRegistry!, log);
         var clientState = _clientState!;
         // Available in the world once the scene settled (scene-stays spec § 5) — not tied to the free camera.
-        _posing = new PosingService(_posingBackend, () => clientState.IsWorldActive, _sceneFreeze!, warn);
+        _posing = new PosingService(_posingBackend, () => clientState.IsWorldActive, _sceneFreeze!, warn,
+            info: m => log.Info("[Posing] " + m));
         var posing = _posing;
         _posingSendTap = new PosingSendTap(_gameTypeRegistry!, () => posing.HasTargets, log);
     }

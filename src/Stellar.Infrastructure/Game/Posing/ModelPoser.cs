@@ -24,12 +24,16 @@ internal sealed class ModelPoser
     public object Model => _s.Model;
     public bool Live => _c.Models.IsLive(_s.Model);
 
-    public bool PlayAction(int actionId)
+    /// <summary><paramref name="holdAt"/> ≥ 0: played already held there (the persist time goes in the play itself, so
+    /// the game sets the state with fade 0 — the only way a new action shows at timeScale 0). Its length comes from the
+    /// action table: the model's own readback still describes the action it is leaving.</summary>
+    public bool PlayAction(int actionId, float holdAt = -1f)
     {
         if (!Live || !_c.Lua.Allowed(actionId)) return false;
         _actionId = actionId;
         _adopted = false;
-        return _s.Self ? _c.Actions.PlaySelf(actionId) : _c.Actions.PlayModel(_s.Model, actionId);
+        var persist = holdAt < 0f ? -1f : PoseMath.PersistTime(holdAt, _c.Actions.AnimTotal(actionId, _s.Gender));
+        return _s.Self ? _c.Actions.PlaySelf(actionId, persist) : _c.Actions.PlayModel(_s.Model, actionId, persist);
     }
 
     /// <summary>Holds (0–1) or releases (−1) the action. Nothing played by us yet and <paramref name="adopt"/> (an

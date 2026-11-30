@@ -24,9 +24,12 @@ internal sealed partial class PoseActionCalls : IPhotoCopyCalls
 
     // Mgr() is the first argument on purpose: C# evaluates arguments left to right, so the handle fields are read only
     // after Mgr() has resolved them.
-    public bool PlaySelf(int id) => Call(Mgr(), _playSelf, id, false, 0f, -1f, false, 0f, false, true, 0, 0, false);
-    public bool PlayModel(object m, int id) =>
-        Call(Mgr(), _playModel, m, id, false, 0f, -1f, true, 0f, false, true, 0, 0, false, false, false);
+    // persist = the play's persistTime (seconds, −1 = play on). ≥ 0 makes the game's setAnim use fade 0 and set the state
+    // time directly (release_4.7 ModelActionEmoteSystem.setAnim 0x4261A30 / ECSAnimController.calFadeDuration 0x4178DA0):
+    // what a play during the scene freeze needs, since a crossfade never completes at timeScale 0.
+    public bool PlaySelf(int id, float persist = -1f) => Call(Mgr(), _playSelf, id, false, 0f, persist, false, 0f, false, true, 0, 0, false);
+    public bool PlayModel(object m, int id, float persist = -1f) =>
+        Call(Mgr(), _playModel, m, id, false, 0f, persist, true, 0f, false, true, 0, 0, false, false, false);
     public bool PersistSelf(float time) => Call(Mgr(), _persistSelf, time);
     public bool PersistModel(object m, float time) => Call(Mgr(), _persistModel, m, time);
     public bool ResetSelf() => Call(Mgr(), _resetSelf);

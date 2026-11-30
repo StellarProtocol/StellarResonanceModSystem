@@ -84,8 +84,12 @@ internal interface IPoseModel : IPoseBody
     /// <summary>Plays an action without telling the server; false when the game's own check refuses it. The caller
     /// clears a held moment (<see cref="SetMoment"/> -1) first when the person was paused — the game's own
     /// play-from-paused path always resets the persist time before the next <c>PlayAction</c> (recon
-    /// docs/recon/photo-posing-recon.md "Pose play from paused").</summary>
-    bool PlayAction(int actionId);
+    /// docs/recon/photo-posing-recon.md "Pose play from paused").
+    /// <para><paramref name="holdAt"/> ≥ 0 (0–1 of the action's length) plays it already held there: the scene freeze's
+    /// path. At <c>Time.timeScale = 0</c> a plain play never shows — the game's play crossfades from the old pose and the
+    /// fade needs animation time; a play with a persist time ≥ 0 is set with fade 0 at that time (release_4.7
+    /// <c>ModelActionEmoteSystem.setAnim</c> / <c>ECSAnimController.calFadeDuration</c>). −1 = a normal play.</para></summary>
+    bool PlayAction(int actionId, float holdAt = -1f);
 
     /// <summary>Holds the current action at <paramref name="fraction"/> (0–1) of its length; −1 lets it play. With
     /// <paramref name="adopt"/> (only for an explicitly adopted intent) and nothing played through

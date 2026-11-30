@@ -100,11 +100,13 @@ internal sealed class PoseIntent
     /// <summary>Applies everything asked for so far: the action first, the pause last (a look change on a paused person
     /// re-applies the pause — recon § 1, Head Free). An adopted action is never played: it is held only when the opened
     /// model really runs an action, else it is dropped (<see cref="DropAdopted"/>) so nothing claims a hold the model
-    /// lacks. Returns the action's result (true without an action).</summary>
-    public bool ReplayInto(IPoseModel m)
+    /// lacks. Returns the action's result (true without an action). <paramref name="frozenAt"/> ≥ 0 (the scene freeze is on):
+    /// a not-held action is played already held there, so it shows at timeScale 0 (<see cref="IPoseModel.PlayAction"/>);
+    /// a held one plays normally and its own pause (fade 0) places it.</summary>
+    public bool ReplayInto(IPoseModel m, float frozenAt = -1f)
     {
         if (Adopted && !m.ReadAction().IsPlaying) DropAdopted();
-        var played = ActionId == 0 || Adopted || m.PlayAction(ActionId);
+        var played = ActionId == 0 || Adopted || m.PlayAction(ActionId, Paused ? -1f : frozenAt);
         if ((Touched & PoseTouches.Expression) != 0) m.SetExpression(Expression, Hold);
         if ((Touched & PoseTouches.Head) != 0) ReplayLook(m, LookPart.Head, Head, HeadLocked);
         if ((Touched & PoseTouches.Eyes) != 0) ReplayLook(m, LookPart.Eyes, Eyes, EyesLocked);

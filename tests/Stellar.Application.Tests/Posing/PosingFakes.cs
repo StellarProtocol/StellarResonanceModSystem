@@ -21,7 +21,7 @@ internal sealed class FakePoseModel : IPoseModel
     public Position3D? Position => Visible;
     public void SetFrozen(bool frozen) { Calls.Add($"frozen {frozen}"); OnFrozenCalled?.Invoke(); }
     private static string N(float v) => v.ToString("0.00", CultureInfo.InvariantCulture);
-    public bool PlayAction(int actionId) { Calls.Add($"play {actionId}"); return !Refuse; }
+    public bool PlayAction(int actionId, float holdAt = -1f) { Calls.Add($"play {actionId}" + (holdAt >= 0f ? $" at {N(holdAt)}" : "")); return !Refuse; }
     private float _held = -1f;
     public void SetMoment(float fraction, bool adopt) { _held = fraction; Calls.Add($"moment {N(fraction)}" + (adopt ? " adopt" : "")); }
     /// <summary>The action the model reports as running (with <see cref="Live"/> as its progress, or the held point once held; Live &lt; 0 = none).</summary>

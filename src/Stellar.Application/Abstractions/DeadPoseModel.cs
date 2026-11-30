@@ -12,7 +12,7 @@ internal sealed class DeadPoseModel : IPoseModel
 
     private DeadPoseModel() { }
 
-    public bool PlayAction(int actionId) => false;
+    public bool PlayAction(int actionId, float holdAt = -1f) => false;
     public void SetMoment(float fraction, bool adopt) { }
     public PoseActionReading ReadAction() => PoseActionReading.None;
     public void SetExpression(ExpressionInfo? expression, bool hold) { }
