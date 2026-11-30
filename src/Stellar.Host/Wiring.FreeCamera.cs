@@ -26,6 +26,7 @@ public sealed partial class BootstrapPlugin
     private PandaCombatFlagSource? _combatFlags;
     private GameFreezeBackend? _freezeBackend;
     private GameClockPause? _clockPause;
+    private GameUiClock? _uiClock;
     private FrameDriverHost? _frameDriver;
     private FreeCameraReleaser? _freeCamReleaser;
     private SceneLeavePrefix? _sceneLeave;
@@ -52,6 +53,7 @@ public sealed partial class BootstrapPlugin
         _cameraOverride = new CameraOverrideService(camera, lookAt, camOff, warn);
         _inputShield = new InputShieldService(new ZIgnoreShieldBackend(_gameTypeRegistry!, log), new UnityShieldInputReader(log), _windowService!, warn);
         _clockPause = new GameClockPause(log);
+        _uiClock = new GameUiClock(_gameTypeRegistry!, log);
         _freezeBackend = new GameFreezeBackend(_gameTypeRegistry!, entities, _frameDriver, _clockPause, log);
         _sceneFreeze = new SceneFreezeService(_freezeBackend, positionsDisabled: noPositions, warn);
         _emotes = new EmoteService(_luaService!, warn);
@@ -75,17 +77,21 @@ public sealed partial class BootstrapPlugin
     /// frozen played the run in place) — the pause block is a layer of the one input shield (qa M-4). Each of the three
     /// steps runs on its own (qa M-9): one that throws is warned once and never skips the others. The watchdog
     /// (<see cref="TimePauseWatchdog"/>) ticks from <see cref="TickTimePauseWatchdog"/> outside the world gate (qa I-1) and
-    /// after every paused frame; whatever it finds lost ends in the full release path.</summary>
+    /// after every paused frame; whatever it finds lost ends in the full release path. The game's own UI keeps animating on
+    /// real time while paused (<see cref="GameUiClock"/>: its step runs on the same paused frames, after the watchdog's).</summary>
     private void WireTimePause(CinemachineCameraBackend camera, Action<string> warn)
     {
         var clock = _clockPause!;
+        var uiClock = _uiClock!;
         var watchdog = _pauseWatchdog = new TimePauseWatchdog(clock, () => _sceneFreeze!.IsFrozen,
             () => _clientState!.IsWorldActive, ReleaseFreeCamera, warn);
+        Action pausedFrame = () => { watchdog.AfterPausedFrame(); uiClock.PausedFrame(); };   // built once
         _onClockChanged = paused =>
         {
-            PauseStep("tick driver", warn, () => _tickHost?.SetUnscaled(paused, watchdog.AfterPausedFrame, watchdog.DriverGone));
+            PauseStep("tick driver", warn, () => _tickHost?.SetUnscaled(paused, pausedFrame, watchdog.DriverGone));
             PauseStep("camera blend", warn, () => camera.SetCutBlend(paused));
             PauseStep("input block", warn, () => _inputShield!.SetPauseBlock(paused));
+            PauseStep("game UI clock", warn, () => uiClock.SetPaused(paused));
         };
         clock.Changed += _onClockChanged;
     }
@@ -159,6 +165,7 @@ public sealed partial class BootstrapPlugin
     private void InstallFreeCameraHooks(HarmonyGameMethodHooker hooker)
     {
         _freezeBackend?.ArmHooks(hooker);
+        _uiClock?.Arm(hooker);   // installs on the first pause
         _combatFlags?.ArmHooks(hooker);
         InstallPosingHooks(hooker);
     }
