@@ -23,7 +23,7 @@ public static class FrameworkVersion
     /// or show only the people you choose (local, cleared with the scene like posing), and
     /// <c>ComboBoxElement.CaptionIsPlaceholder</c> (a muted prompt caption). Additive (a new service property only the
     /// framework implements, an init-only property).
-    /// 2.37.0: the scene freeze keeps the game's own UI animations (DOTween UI tweens, ZUIAnim Animators) on real time (runtime-only).
+    /// 2.37.0 also: the scene freeze keeps the game's own UI animations (DOTween UI tweens, ZUIAnim Animators) on real time (runtime-only).
     /// 2.36.0 adds <c>ComboBoxElement</c> (<c>ComboBoxMode</c> Pick / TypeOrPick, <c>ComboRow</c>): a list searchable by typing, or a
     /// text field with suggestions, on the Pill dropdown pop-up (additive: a new element, all options init-only).
     /// 2.36.0 also: photo captures render into an HDR target so bloom from bright light survives (runtime-only).

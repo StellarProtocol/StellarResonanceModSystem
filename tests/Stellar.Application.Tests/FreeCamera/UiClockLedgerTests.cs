@@ -6,12 +6,14 @@ namespace Stellar.Application.Tests.FreeCamera;
 // The scene freeze's game-UI clock (GameUiClock / UiClockLedger; KB Freeze-TimeScale-UI-Animations.md): while
 // Time.timeScale = 0 the game's UI tweens and ZUIAnim Animators run on real time, the world stays frozen. Pinned:
 //  1. nothing is switched outside a pause; a new pause starts a fresh book;
-//  2. the sweep is due on the first paused frame and once per container play (coalesced), never outside a pause;
+//  2. the poll is due on the first paused frame, every PollEvery paused frames, and the frame after a container play
+//     (coalesced), never outside a pause;
 //  3. an Animator records the mode it had ONCE (a replay while it is already switched keeps the game's original value);
 //     one already unscaled is left alone;
-//  4. a tween is recorded once; the cap refuses switches it could not put back;
+//  4. a tween is recorded once (New once, then Again: the adapter pins exactly the New ones); the cap refuses switches it
+//     could not put back;
 //  5. the restore puts back only what the freeze still owns (an Animator still unscaled; a tween still independent with
-//     the same target — a recycled tween is not overwritten).
+//     the same target — a recycled tween is not overwritten; a target-less tween, the game's own provider kind, IS restored).
 // Do not weaken.
 public sealed class UiClockLedgerTests
 {
@@ -23,7 +25,7 @@ public sealed class UiClockLedgerTests
     {
         var l = new UiClockLedger<string>();
         Assert.False(l.NoteAnimator("a", 1, Normal));
-        Assert.False(l.NoteTween("t", 2, 3));
+        Assert.Equal(TweenNote.Refused, l.NoteTween(2, 3));
         l.RequestSweep();
         Assert.False(l.TakeSweep());
         Assert.Equal(0, l.AnimatorsSwitched + l.TweensSwitched);
@@ -35,7 +37,7 @@ public sealed class UiClockLedgerTests
         var l = new UiClockLedger<string>();
         l.Begin();
         l.NoteAnimator("a", 1, Normal);
-        l.NoteTween("t", 2, 3);
+        l.NoteTween(2, 3);
         Assert.True(l.TakeSweep());
         l.End();
         Assert.False(l.Active);
@@ -47,20 +49,38 @@ public sealed class UiClockLedgerTests
     }
 
     [Fact]
-    public void The_sweep_is_due_on_the_first_paused_frame_and_once_per_request()
+    public void The_poll_is_due_on_the_first_paused_frame_and_once_per_request()
     {
         var l = new UiClockLedger<string>();
         l.Begin();
         Assert.True(l.TakeSweep());
         Assert.False(l.TakeSweep());
         l.RequestSweep();
-        l.RequestSweep();   // two plays in one frame = one sweep
+        l.RequestSweep();   // two plays in one frame = one poll
         Assert.True(l.TakeSweep());
         Assert.False(l.TakeSweep());
         Assert.Equal(2, l.Sweeps);
         l.End();
         l.RequestSweep();
         Assert.False(l.TakeSweep());
+    }
+
+    [Fact]
+    public void The_poll_also_runs_every_PollEvery_paused_frames_without_any_play()
+    {
+        var l = new UiClockLedger<string>();
+        l.Begin();
+        Assert.True(l.TakeSweep());   // frame 1
+        for (var round = 0; round < 3; round++)
+        {
+            for (var f = 1; f < UiClockLedger<string>.PollEvery; f++) Assert.False(l.TakeSweep());
+            Assert.True(l.TakeSweep());
+        }
+        Assert.Equal(4, l.Sweeps);
+        l.RequestSweep();             // a play restarts the cadence from its own poll
+        Assert.True(l.TakeSweep());
+        for (var f = 1; f < UiClockLedger<string>.PollEvery; f++) Assert.False(l.TakeSweep());
+        Assert.True(l.TakeSweep());
     }
 
     [Fact]
@@ -90,11 +110,12 @@ public sealed class UiClockLedgerTests
     {
         var l = new UiClockLedger<string>();
         l.Begin();
-        Assert.True(l.NoteTween("t", 7, 70));
-        Assert.True(l.NoteTween("t", 7, 71));   // the game reset its flag: flip again, keep the first record
-        Assert.False(l.NoteTween("u", 0, 70));
-        Assert.Equal(1, l.TweensSwitched);
-        Assert.Equal(("t", (nint)70), l.Tweens[0]);
+        Assert.Equal(TweenNote.New, l.NoteTween(7, 70));
+        Assert.Equal(TweenNote.Again, l.NoteTween(7, 71));   // the game reset its flag: flip again, keep the first record
+        Assert.Equal(TweenNote.Refused, l.NoteTween(0, 70));
+        Assert.Equal(TweenNote.New, l.NoteTween(8, 0));      // no target (the game's provider tweens): still recorded
+        Assert.Equal(2, l.TweensSwitched);
+        Assert.Equal(((nint)7, (nint)70), l.Tweens[0]);
     }
 
     [Fact]
@@ -104,12 +125,12 @@ public sealed class UiClockLedgerTests
         l.Begin();
         for (var i = 1; i <= UiClockLedger<string>.Cap; i++)
         {
-            Assert.True(l.NoteTween("t", i, 1));
+            Assert.Equal(TweenNote.New, l.NoteTween(i, 1));
             Assert.True(l.NoteAnimator("a", i, Normal));
         }
-        Assert.False(l.NoteTween("t", 100000, 1));
+        Assert.Equal(TweenNote.Refused, l.NoteTween(100000, 1));
         Assert.False(l.NoteAnimator("a", 100000, Normal));
-        Assert.True(l.NoteTween("t", 1, 1));   // an already-recorded one still flips
+        Assert.Equal(TweenNote.Again, l.NoteTween(1, 1));   // an already-recorded one still flips
         Assert.Equal(2, l.Overflow);
         Assert.Equal(UiClockLedger<string>.Cap, l.TweensSwitched);
     }
@@ -125,7 +146,8 @@ public sealed class UiClockLedgerTests
     [InlineData(true, 70, 70, true)]
     [InlineData(false, 70, 70, false)]   // the game reset it already
     [InlineData(true, 71, 70, false)]    // recycled to a new owner
-    [InlineData(true, 0, 0, false)]
+    [InlineData(true, 0, 0, true)]       // target-less (a provider tween), still independent: restored
+    [InlineData(true, 71, 0, false)]     // target-less when switched, now serving a new owner
     public void A_tween_is_restored_only_while_the_freeze_still_owns_it(bool independent, long target, long recorded, bool restores) =>
         Assert.Equal(restores, UiClockLedger<string>.RestoresTween(independent, (nint)target, (nint)recorded));
 }
