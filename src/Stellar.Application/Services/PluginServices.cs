@@ -69,6 +69,7 @@ internal sealed class PluginServices : IPluginServices
     public IEntityPicker EntityPicker { get; }
     public IPosing Posing { get; }
     public ILights Lights { get; }
+    public IPersonVisibility PersonVisibility { get; }
     public IPluginDownloads Downloads { get; }
     public IReShade ReShade { get; }
     /// <summary>The shared ReShade service's uniform overrides, or a null object when it has none.</summary>
@@ -207,6 +208,7 @@ internal sealed class PluginServices : IPluginServices
         EntityPicker = freeCamera.Picker;
         Posing = freeCamera.Posing;
         Lights = freeCamera.Lights;
+        PersonVisibility = freeCamera.People ?? UnavailablePersonVisibility.Instance;
         Downloads = downloads;
         ReShade = reShade;
         Voice = voice;

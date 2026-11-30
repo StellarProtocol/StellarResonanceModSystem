@@ -19,6 +19,10 @@ public static class FrameworkVersion
     /// <summary>
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
+    /// 2.37.0 adds <c>IPersonVisibility</c> (<c>IPluginServices.PersonVisibility</c>): hide specific people on this screen,
+    /// or show only the people you choose (local, cleared with the scene like posing), and
+    /// <c>ComboBoxElement.CaptionIsPlaceholder</c> (a muted prompt caption). Additive (a new service property only the
+    /// framework implements, an init-only property).
     /// 2.36.0 adds <c>ComboBoxElement</c> (<c>ComboBoxMode</c> Pick / TypeOrPick, <c>ComboRow</c>): a list searchable by typing, or a
     /// text field with suggestions, on the Pill dropdown pop-up (additive: a new element, all options init-only).
     /// 2.36.0 also: photo captures render into an HDR target so bloom from bright light survives (runtime-only).
@@ -489,5 +493,5 @@ public static class FrameworkVersion
     /// lookup (periodic freeze); 1.4.0 added <c>IWindowControl.SetVisiblePersist</c>
     /// plus the native-UI grab-box / cutscene-reposition fixes.
     /// </summary>
-    public const string Value = "2.36.0";
+    public const string Value = "2.37.0";
 }

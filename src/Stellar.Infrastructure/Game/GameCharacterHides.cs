@@ -66,7 +66,7 @@ internal sealed partial class GameCharacterHides
     public bool HoldsAny => _bodies.Count > 0 || _weapons.Count > 0;
 
     /// <summary>True while a membership change or a rebuilt weapon waits for <see cref="Drain"/>.</summary>
-    public bool HasPending => _membershipDirty || _weaponReapply.Count > 0;
+    public bool HasPending => _membershipDirty || _peopleDirty || _weaponReapply.Count > 0;
 
     /// <summary>Moves every character to <paramref name="requested"/>: hides who the rules hide, shows back only who this
     /// class hid. Idempotent — <c>Reassert</c> calls it again after the game's photo screen closed or a target was rebuilt.</summary>
@@ -89,6 +89,7 @@ internal sealed partial class GameCharacterHides
     {
         if (!HasPending) return;
         if (_weaponReapply.Count > 0) ReapplyWeapons();
+        if (_peopleDirty) { _peopleDirty = false; PeoplePass("off-thread add"); }
         if (!_membershipDirty) return;
         _membershipDirty = false;
         Pass("membership");
@@ -96,7 +97,7 @@ internal sealed partial class GameCharacterHides
 
     private void Pass(string why)
     {
-        if (!CharacterHideRules.Needed(_requested) && _bodies.Count == 0 && _weapons.Count == 0) return;
+        if (!CharacterHideRules.Needed(_requested) && !_people.Active && _bodies.Count == 0 && _weapons.Count == 0) return;
         if (!Resolve()) return;
         var local = _entities.PlayerUuid();
         _entities.CharIds(_charIds);
@@ -111,14 +112,15 @@ internal sealed partial class GameCharacterHides
         }
         _bodies.Prune(_present);
         _weapons.Prune(_present);
+        PrunePeoplePlayers(_present);   // GameCharacterHides.People.cs
         OnPass(why, _charIds.Count, before);
     }
 
+    // A player: body = group rule OR the per-person rule (one ledger, one private bit — the two never undo each other),
+    // weapon = group rule.
     private void Step(object entity, long uuid, CharacterRelation relation)
     {
-        if (_bodies.Step(uuid, CharacterHideRules.HideBody(_requested, relation)) is { } hideBody &&
-            !SetBodyHidden(entity, hideBody))
-            _bodies.Failed(uuid, hideBody);
+        StepBody(_bodies, entity, uuid, CharacterHideRules.HideBody(_requested, relation));
         if (_weapons.Step(uuid, CharacterHideRules.HideWeapon(_requested, relation)) is { } hideWeapon &&
             !SetWeaponHidden(entity, hideWeapon))
             _weapons.Failed(uuid, hideWeapon);

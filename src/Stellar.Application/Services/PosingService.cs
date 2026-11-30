@@ -97,6 +97,10 @@ internal sealed class PosingService : IPosing
 
     public event Action? Changed;
 
+    /// <summary>A person is about to be posed: raised (main thread) right before the backend makes their copy / stand-in,
+    /// so the per-person hides can show them first (<c>PersonVisibilityService.OnPosing</c>, 2.37.0).</summary>
+    internal event Action<long>? Opening;
+
     public IReadOnlyList<ExpressionInfo> Expressions
     {
         get
@@ -208,6 +212,12 @@ internal sealed class PosingService : IPosing
     }
 
     internal void Warn(string message) => _warn(message);
+
+    internal void NotifyOpening(long uuid)
+    {
+        try { Opening?.Invoke(uuid); }
+        catch (Exception ex) { _warn("posing: an Opening handler threw: " + ex.Message); }
+    }
 
     private void CloseWhere(Func<PoseTarget, bool> match)
     {
