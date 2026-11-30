@@ -25,7 +25,7 @@ internal sealed partial class ClonePoseModel : IPoseModel, IVisibleModel
         _info = info;
     }
 
-    public bool PlayAction(int actionId) => _p is { } p && p.PlayAction(actionId);
+    public bool PlayAction(int actionId, float holdAt = -1f) => _p is { } p && p.PlayAction(actionId, holdAt);
     public void SetMoment(float fraction, bool adopt) => _p?.SetMoment(fraction, adopt);
     public PoseActionReading ReadAction() => _p?.ReadAction() ?? PoseActionReading.None;
     public void SetExpression(ExpressionInfo? expression, bool hold) => _p?.SetExpression(expression, hold);

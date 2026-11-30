@@ -1,5 +1,6 @@
 using Stellar.Abstractions.Domain;
 using Stellar.Application.Abstractions;
+using Stellar.Application.Services;
 namespace Stellar.Infrastructure.Game.Posing;
 
 /// <summary>Action, moment, expression, look and facing on ONE model (recon § 1 table): the local player through the
@@ -24,12 +25,31 @@ internal sealed class ModelPoser
     public object Model => _s.Model;
     public bool Live => _c.Models.IsLive(_s.Model);
 
-    public bool PlayAction(int actionId)
+    /// <summary><paramref name="holdAt"/> ≥ 0: played already held there (the persist time goes in the play itself, so
+    /// the game sets the state with fade 0 — the only way a new action shows at timeScale 0). Its length comes from the
+    /// action table: the model's own readback still describes the action it is leaving.</summary>
+    public bool PlayAction(int actionId, float holdAt = -1f)
     {
         if (!Live || !_c.Lua.Allowed(actionId)) return false;
         _actionId = actionId;
         _adopted = false;
-        return _s.Self ? _c.Actions.PlaySelf(actionId) : _c.Actions.PlayModel(_s.Model, actionId);
+        var persist = holdAt < 0f ? -1f : PoseMath.PersistTime(holdAt, _c.Actions.AnimTotal(actionId, _s.Gender));
+        if (holdAt >= 0f) Thaw();   // a speed-0 layer takes no re-pose (in-game round 2: self worked, copies did not)
+        var ok = _s.Self ? _c.Actions.PlaySelf(actionId, persist) : _c.Actions.PlayModel(_s.Model, actionId, persist);
+        if (holdAt >= 0f && FrozenReposeProbe.Enabled) Probe.Start(actionId, persist);
+        return ok;
+    }
+
+    private FrozenReposeProbe? _probe;
+    private FrozenReposeProbe Probe => _probe ??= new FrozenReposeProbe(_c, _s.Model, _s.Self);
+
+    // Undoes the drawn-speed-0 stage if it was applied (only with the frozen re-pose switched off, or a model frozen by an
+    // older path): the clock pause alone already holds the model still.
+    private void Thaw()
+    {
+        if (_s.Self || _priorSpeed is not float prior) return;
+        _priorSpeed = null;
+        _c.Models.SetDrawnSpeed(_s.Model, prior);
     }
 
     /// <summary>Holds (0–1) or releases (−1) the action. Nothing played by us yet and <paramref name="adopt"/> (an
@@ -47,6 +67,9 @@ internal sealed class ModelPoser
         var time = PoseMath.PersistTime(fraction, Total());
         if (_s.Self) _c.Actions.PersistSelf(time);
         else _c.Actions.PersistModel(_s.Model, time);
+        // While the clock is paused (scene freeze): the same bounded readout as a frozen pick, without its play line
+        // (a slider drag calls this every frame; each call only restarts the ten-tick window).
+        if (FrozenReposeProbe.Enabled && time >= 0f && UnityEngine.Time.timeScale == 0f) Probe.Start(_actionId, time, logPlay: false);
     }
 
     /// <summary>What the model is doing now, whoever started it (compiled reads, liveness-gated).</summary>
@@ -108,10 +131,15 @@ internal sealed class ModelPoser
     public Position3D? Position => _s.Self ? null : _c.Models.FastPosition(_s.Model);
 
     /// <summary>Freeze stage 2 on the model: a drawn speed above 0 becomes 0, the prior kept; false restores it. Self: a
-    /// no-op — the scene freeze already freezes the live player as an entity.</summary>
+    /// no-op — the scene freeze already freezes the live player as an entity.
+    /// <para>With the frozen re-pose on (default) the stage is skipped: the scene freeze is a global <c>Time.timeScale = 0</c>
+    /// since 2.15.0, which already stops this model's ECS animation clock, and a controller at speed 0
+    /// (<c>ECSAnimController.set_Speed</c> → <c>SetAnimatorLayerData(uid, all layers, 0)</c>) took no new pose and no
+    /// moment while frozen (in-game 2026-11-30: the same persist play worked on you, not on photo copies).</para></summary>
     public void SetFrozen(bool frozen)
     {
         if (_s.Self || !Live) return;
+        if (frozen && FrozenRepose.Enabled) return;
         if (!frozen)
         {
             if (_priorSpeed is not float prior) return;

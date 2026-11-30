@@ -257,7 +257,7 @@ public sealed class PosingServiceTests
         r.Target(3).PlayAction(9020);
         Assert.Empty(r.Backend.Model(3).Calls);
         r.Backend.PendingLoads[0](true);
-        Assert.Equal(new[] { "play 9020", "frozen True" }, r.Backend.Model(3).Calls);
+        Assert.Equal(new[] { "play 9020 at 0.50", "frozen True" }, r.Backend.Model(3).Calls);
     }
 
     [Fact]

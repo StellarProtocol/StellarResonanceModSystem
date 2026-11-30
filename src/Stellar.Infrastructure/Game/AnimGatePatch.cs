@@ -54,6 +54,12 @@ internal static class AnimGatePatch
     /// figure).</summary>
     internal static long Calls => s_calls;
 
+    /// <summary>The freeze gate holds <paramref name="controller"/>'s requests (diagnostics).</summary>
+    internal static bool Tracks(nint controller) => s_gate is { } g && g.Tracks(controller);
+
+    /// <summary>Calls the gate deferred this freeze (diagnostics).</summary>
+    internal static int Deferred => s_gate?.Deferred ?? 0;
+
     /// <summary>The thread the freeze was pressed on (Unity's main thread); calls from any other thread always run.</summary>
     internal static int MainThread { set => s_mainThread = value; }
 

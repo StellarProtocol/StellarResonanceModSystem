@@ -16,6 +16,12 @@ internal sealed class PoseTarget : IPoseTarget
 {
     private const float MaxYaw = 180f;
 
+    /// <summary>Where (0–1 of its length) an action picked while the scene is frozen is shown. The freeze stops the game's
+    /// clock (<c>Time.timeScale = 0</c>), and the game's play crossfades from the old pose, which never completes without
+    /// animation time, so the person kept the old pose (in-game 2026-11-30). A play held at a point is set with fade 0 at
+    /// that point instead. Mid-action, not the first frame: an emote's first frame is usually its lead-in from idle.</summary>
+    internal const float FrozenPoseAt = 0.5f;
+
     private readonly PosingService _svc;
     private readonly PoseIntent _intent = new();
     private IPoseModel? _model;
@@ -24,6 +30,7 @@ internal sealed class PoseTarget : IPoseTarget
     private bool? _early;
     private bool _lastPlayOk = true;
     private bool _bodyFrozen;
+    private bool _frozenHeld;   // the action was played held at FrozenPoseAt for the freeze: let go on unfreeze
 
     public PoseTarget(PosingService svc, long uuid, PersonKind kind, object? owner)
     {
@@ -46,7 +53,10 @@ internal sealed class PoseTarget : IPoseTarget
     /// merely <see cref="PoseTargetState.Full"/>.</summary>
     internal bool HoldsModel => _model is not null;
 
-    private bool Usable => _svc.IsAvailable && State is not (PoseTargetState.Failed or PoseTargetState.Released);
+    // The scene freeze is on and the frozen re-pose is not switched off (FrozenRepose.EnvVar=0).
+    private bool RePosesFrozen => _svc.Frozen && FrozenRepose.Enabled;
+
+    private bool Usable =>_svc.IsAvailable && State is not (PoseTargetState.Failed or PoseTargetState.Released);
 
     public PoseResult PlayAction(int actionId)
     {
@@ -57,7 +67,9 @@ internal sealed class PoseTarget : IPoseTarget
         // The game's own play-from-paused path always clears the held persist time before the next play
         // (recon docs/recon/photo-posing-recon.md "Pose play from paused": FreezeFrameCtrl(-1) then ExpressionSinglePlay).
         if (wasPaused) Run(m => { m.SetMoment(-1f, false); return true; });
-        _lastPlayOk = Run(m => m.PlayAction(actionId));
+        var frozenAt = RePosesFrozen ? FrozenPoseAt : -1f;
+        _lastPlayOk = Run(m => m.PlayAction(actionId, frozenAt));
+        if (frozenAt >= 0f) MarkFrozenHeld(_lastPlayOk);
         return _lastPlayOk ? PoseResult.Applied : PoseResult.Refused;
     }
 
@@ -69,7 +81,12 @@ internal sealed class PoseTarget : IPoseTarget
         {
             if (!Usable) return;
             if (_intent.ActionId == 0 && !(value >= 0f && AdoptCurrentAction())) return;
+            var wasHeld = State == PoseTargetState.Ready && (_intent.Paused || _frozenHeld);
             _intent.SetMoment(value < 0f ? -1f : Math.Clamp(value, 0f, 1f));
+            // Let go while frozen: nothing can play on until the clock runs, and a persist −1 replays the action with a
+            // crossfade (stuck at timeScale 0) — the model stays held where it is and the unfreeze lets it play.
+            if (value < 0f && RePosesFrozen && wasHeld) { _frozenHeld = true; return; }
+            _frozenHeld = false;   // a hold replaces the freeze's own (its persist time sets fade 0 too)
             if (Prepare()) Run(m => { m.SetMoment(_intent.Moment, _intent.Adopted); return true; });
         }
     }
@@ -160,6 +177,15 @@ internal sealed class PoseTarget : IPoseTarget
         if (State == PoseTargetState.Ready && _intent.Paused) Run(m => { m.SetMoment(_intent.Moment, _intent.Adopted); return true; });
     }
 
+    /// <summary>The scene freeze ended: an action that was played held only because of the freeze plays on from there
+    /// (persist −1), as an action picked unfrozen would. A pause the user set is <see cref="ReapplyPause"/>'s.</summary>
+    internal void ReleaseFrozenHold()
+    {
+        if (!_frozenHeld) return;
+        _frozenHeld = false;
+        if (State == PoseTargetState.Ready && !_intent.Paused) Run(m => { m.SetMoment(-1f, false); return true; });
+    }
+
     /// <summary>Unfreezes and closes the model with what was touched, and forgets every request. A pending NPC load is
     /// ignored. Each step is isolated.</summary>
     internal void Close(PoseTargetState next)
@@ -169,6 +195,7 @@ internal sealed class PoseTarget : IPoseTarget
         var unfreeze = _bodyFrozen;
         _model = null;
         _bodyFrozen = false;
+        _frozenHeld = false;
         _generation++;
         _intent.Clear();
         State = next;
@@ -228,7 +255,10 @@ internal sealed class PoseTarget : IPoseTarget
         State = ok && _model is not null ? PoseTargetState.Ready : PoseTargetState.Failed;
         if (State == PoseTargetState.Ready)
         {
-            _lastPlayOk = Run(m => _intent.ReplayInto(m));
+            // Opened during a freeze (a copy / NPC model made by this very pick): its action is played held too.
+            var frozenAt = RePosesFrozen ? FrozenPoseAt : -1f;
+            _lastPlayOk = Run(m => _intent.ReplayInto(m, frozenAt));
+            if (frozenAt >= 0f && _intent.ActionId != 0 && !_intent.Paused && !_intent.Adopted) MarkFrozenHeld(_lastPlayOk);
             if (_svc.Frozen) SetFrozen(true);   // posed during a freeze: freeze with the rest of the scene
         }
         _svc.RaiseChanged();
@@ -241,6 +271,14 @@ internal sealed class PoseTarget : IPoseTarget
         PoseTargetState.Full => PoseResult.Full,
         _ => PoseResult.Unavailable,
     };
+
+    // One Info line per frozen pick (user-driven, never per frame): the in-game check that the frozen path ran.
+    private void MarkFrozenHeld(bool played)
+    {
+        _frozenHeld = played;
+        _svc.Info($"frozen re-pose: target={Kind} {Uuid} action={_intent.ActionId} at={FrozenPoseAt:0.00} " +
+                  $"(persist play, fade 0) played={played}");
+    }
 
     private float ReadMoment() => ReadModel() is { IsPlaying: true } r ? r.Moment : -1f;
 

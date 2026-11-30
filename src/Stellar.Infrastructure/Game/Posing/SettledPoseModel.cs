@@ -29,7 +29,7 @@ internal sealed class SettledPoseModel : IPoseModel
     public bool IsClosed => _inner is null;
 
     public Position3D? Position => Usable?.Position;
-    public bool PlayAction(int actionId) => Usable is { } m && m.PlayAction(actionId);
+    public bool PlayAction(int actionId, float holdAt = -1f) => Usable is { } m && m.PlayAction(actionId, holdAt);
     public void SetMoment(float fraction, bool adopt) => Usable?.SetMoment(fraction, adopt);
     public PoseActionReading ReadAction() => Usable?.ReadAction() ?? PoseActionReading.None;
     public void SetExpression(ExpressionInfo? expression, bool hold) => Usable?.SetExpression(expression, hold);

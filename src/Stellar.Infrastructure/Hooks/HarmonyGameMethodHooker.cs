@@ -106,13 +106,17 @@ internal sealed class HarmonyGameMethodHooker : IGameMethodHooks
     /// <summary>Patches one method with a caller-supplied static PREFIX — for a hot game method whose prefix must not pay
     /// the shared trampoline's per-call <c>__args</c> array (it can take its arguments by position, e.g.
     /// <c>ref float __0</c>). False when the patch failed (logged).</summary>
-    public bool PrefixWith(MethodBase method, MethodInfo prefix)
+    public bool PrefixWith(MethodBase method, MethodInfo prefix) => PatchWith(method, prefix, null);
+
+    /// <summary><see cref="PrefixWith"/> plus an optional caller-supplied static POSTFIX on the same method, in one patch.</summary>
+    public bool PatchWith(MethodBase method, MethodInfo prefix, MethodInfo? postfix)
     {
         if (Refused(method)) return false;
         try
         {
-            _harmony.Patch(method, prefix: new HarmonyMethod(prefix));
-            _log.Info($"[Hooker] patched {method.DeclaringType?.FullName}.{method.Name} (prefix {prefix.Name})");
+            _harmony.Patch(method, prefix: new HarmonyMethod(prefix), postfix: postfix is null ? null : new HarmonyMethod(postfix));
+            _log.Info($"[Hooker] patched {method.DeclaringType?.FullName}.{method.Name} (prefix {prefix.Name}" +
+                      (postfix is null ? ")" : $", postfix {postfix.Name})"));
             return true;
         }
         catch (Exception ex)

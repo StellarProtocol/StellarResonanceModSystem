@@ -29,6 +29,7 @@ internal sealed class PosingService : IPosing
 
     private readonly Func<bool> _inWorld;
     private readonly Action<string> _warn;
+    private readonly Action<string>? _info;
     private readonly Dictionary<long, PoseTarget> _targets = new();
     private readonly List<PersonInfo> _people = new();
     private readonly NegativeProbeCache _expressionsRetry;
@@ -42,11 +43,14 @@ internal sealed class PosingService : IPosing
     /// <param name="freeze">The scene freeze; posed copies and models freeze with it.</param>
     /// <param name="warn">Warning sink.</param>
     /// <param name="nowMs">Monotonic clock for the retry latches (tests).</param>
-    public PosingService(IPosingBackend backend, Func<bool> inWorld, ISceneFreeze freeze, Action<string> warn, Func<long>? nowMs = null)
+    /// <param name="info">Info sink (one line per pose picked while the scene is frozen).</param>
+    public PosingService(IPosingBackend backend, Func<bool> inWorld, ISceneFreeze freeze, Action<string> warn, Func<long>? nowMs = null,
+        Action<string>? info = null)
     {
         Backend = backend;
         _inWorld = inWorld;
         _warn = warn;
+        _info = info;
         _frozen = freeze.IsFrozen;
         var clock = nowMs ?? (() => Environment.TickCount64);
         _expressionsRetry = new NegativeProbeCache(clock, RetryTtlMs);
@@ -219,6 +223,8 @@ internal sealed class PosingService : IPosing
         catch (Exception ex) { _warn("posing: an Opening handler threw: " + ex.Message); }
     }
 
+    internal void Info(string message) => _info?.Invoke(message);
+
     private void CloseWhere(Func<PoseTarget, bool> match)
     {
         var gone = _targets.Values.Where(match).ToList();
@@ -259,6 +265,10 @@ internal sealed class PosingService : IPosing
     // loop can mutate _targets.
     private void ReapplyPauses()
     {
-        foreach (var t in _targets.Values.ToList()) t.ReapplyPause();
+        foreach (var t in _targets.Values.ToList())
+        {
+            t.ReleaseFrozenHold();   // a pose picked while frozen plays on (exclusive with a held pause)
+            t.ReapplyPause();
+        }
     }
 }
