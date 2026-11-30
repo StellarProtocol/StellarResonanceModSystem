@@ -36,7 +36,7 @@ internal sealed class ModelPoser
         var persist = holdAt < 0f ? -1f : PoseMath.PersistTime(holdAt, _c.Actions.AnimTotal(actionId, _s.Gender));
         if (holdAt >= 0f) Thaw();   // a speed-0 layer takes no re-pose (in-game round 2: self worked, copies did not)
         var ok = _s.Self ? _c.Actions.PlaySelf(actionId, persist) : _c.Actions.PlayModel(_s.Model, actionId, persist);
-        if (holdAt >= 0f) Probe.Start(actionId, persist);
+        if (holdAt >= 0f && FrozenReposeProbe.Enabled) Probe.Start(actionId, persist);
         return ok;
     }
 
@@ -69,7 +69,7 @@ internal sealed class ModelPoser
         else _c.Actions.PersistModel(_s.Model, time);
         // While the clock is paused (scene freeze): the same bounded readout as a frozen pick, without its play line
         // (a slider drag calls this every frame; each call only restarts the ten-tick window).
-        if (time >= 0f && UnityEngine.Time.timeScale == 0f) Probe.Start(_actionId, time, logPlay: false);
+        if (FrozenReposeProbe.Enabled && time >= 0f && UnityEngine.Time.timeScale == 0f) Probe.Start(_actionId, time, logPlay: false);
     }
 
     /// <summary>What the model is doing now, whoever started it (compiled reads, liveness-gated).</summary>

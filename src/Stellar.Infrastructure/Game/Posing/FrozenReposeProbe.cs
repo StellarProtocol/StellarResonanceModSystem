@@ -5,10 +5,15 @@ namespace Stellar.Infrastructure.Game.Posing;
 /// ticks after a pick made while the scene is frozen, one Info line each with what the model reports (action, moment),
 /// its drawn speed, its ECS controller's speed, and whether the freeze's animation gate tracks that controller. It shows
 /// whether the request landed and whether the held frame stays put. One probe per posed model; a new pick restarts it.
-/// The tick callback is one cached delegate; the lines are built only on those ten ticks. Main thread.</summary>
+/// The tick callback is one cached delegate; the lines are built only on those ten ticks. Opt-in: off unless
+/// <see cref="EnvVar"/>=1 (read once) — off, no probe is created and nothing is scheduled or logged. Main thread.</summary>
 internal sealed class FrozenReposeProbe
 {
     internal const int Ticks = 10;
+    internal const string EnvVar = "STELLAR_FROZEN_REPOSE_DIAG";
+
+    /// <summary>The readout is on (<see cref="EnvVar"/>=1). Callers check it before touching a probe.</summary>
+    internal static readonly bool Enabled = System.Environment.GetEnvironmentVariable(EnvVar) == "1";
 
     private readonly PoseCalls _c;
     private readonly object _model;
