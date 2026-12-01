@@ -24,6 +24,9 @@ namespace Stellar.Infrastructure.Game;
 // come off and it stays hidden because the PLUGIN hid it. A window shown or registered meanwhile is scene-hidden on its
 // mount / next apply, and appears on release. Composes with a background warm (both shifts add up; ShiftX reports the
 // sum) and with StellarOverlay (whole canvases; independent switch).
+// There is no separate HUD canvas to switch: IHudHost/HudSpec/HudRenderer were removed in 2.0.0, and PlayerHUD,
+// RaidManager's countdown etc. are HUD-category windows (SurfaceStyle.HudOverlay) on this canvas, so this covers them.
+// The toast canvas is never touched.
 //
 // Cost: nothing per frame. The toggle walks the live windows once; ApplyValues pays two bool reads per apply while the
 // layer is not held (the re-check exists for layout-edit mode toggles and windows shown while it is held). No allocation
@@ -59,6 +62,9 @@ internal sealed partial class WindowRenderer
         // Like a soft park: a focused field or a selected control under an invisible window must not keep taking keys.
         t.DefocusFieldsUnder(t.Root.transform);
         ReleaseSelectionUnder(t.Root.transform);
+        // Its open dropdown / combo list lives on its own root canvas (WindowBuilder.Dropdown), which the root's group
+        // can't reach: close it, the same close an outside click does. Another window's open list is left alone.
+        if (_builder != null && _builder.OpenDropdownOwner == t) _builder.CloseDropdown();
         var g = t.SceneHudGroup;
         if (g == null)
         {

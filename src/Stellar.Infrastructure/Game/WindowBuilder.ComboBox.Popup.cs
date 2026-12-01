@@ -70,6 +70,7 @@ internal sealed partial class WindowBuilder
             _anchor = anchor;
             _layer = BuildDropdownPopupLayer(canvasRoot);
             _b._openDropdownLayer = _layer;   // = "the open pop-up": hover modality, CloseOpenPopups, one-at-a-time
+            _b._openDropdownOwner = _token;   // the StellarHud scene hide closes a hidden window's pop-up (WindowRenderer.SceneHud.cs)
             var sf = Mathf.Max(0.01f, _layer.GetComponent<Canvas>().scaleFactor);
             var w = (Element.ListWidth > 0f ? Element.ListWidth : anchor.Width / sf) - 2f * PillDdPanelPad;
             _panel = BuildComboPanel(_layer.transform);

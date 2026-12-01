@@ -69,7 +69,9 @@ public enum VisibilityLayers
     /// <summary>Other players' pets (the game photo screen's "Other Spirit Echo"). Since 2.20.0.</summary>
     OtherSpiritEchoes = 1048576,
     /// <summary>Stellar windows whose category is HUD (meters, cooldowns, party frames…); Tools and Debug windows stay
-    /// visible. Since 2.38.0. (<see cref="StellarOverlay"/> still hides every Stellar window; both may be held at once.)
+    /// visible. Since 2.38.0. This is the whole Stellar HUD: HUD overlays are HUD-category windows too. An open dropdown
+    /// list of a window it hides is closed; the toast notifications stay. (<see cref="StellarOverlay"/> still hides every
+    /// Stellar window; both may be held at once.)
     /// Safe to pass on older frameworks: they ignore a layer they don't know and never report it in
     /// <see cref="Stellar.Abstractions.Services.ISceneVisibility.Hidden"/>.</summary>
     StellarHud = 2097152,

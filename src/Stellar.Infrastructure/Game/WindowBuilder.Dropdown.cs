@@ -36,6 +36,10 @@ internal sealed partial class WindowBuilder
     private GameObject? _openDropdownLayer;
     private GameObject? _openDropdownBlocker;
     private GameObject? _openDropdownPanel;
+    // The window whose dropdown / combo pop-up is open (null when none): the StellarHud scene hide closes the pop-up of a
+    // window it hides, since the pop-up lives on its own root canvas, out of reach of the window root's CanvasGroup.
+    private WindowToken? _openDropdownOwner;
+    internal WindowToken? OpenDropdownOwner => _openDropdownLayer != null ? _openDropdownOwner : null;
 
     // The open popup's root layer (null when none is open). The ticker reads it so its geometric hover test treats the
     // popup as modal: only the popup's own rows may hover while it is open (WindowInteractionTicker.HoverBlocked).
@@ -97,6 +101,7 @@ internal sealed partial class WindowBuilder
         // blocker FIRST (sibling 0), panel SECOND (last sibling) → within this one canvas sibling order is
         // reliable, so the panel draws above the blocker and its item buttons win the raycast over it.
         _openDropdownLayer = BuildDropdownPopupLayer(canvasRoot);
+        _openDropdownOwner = token;
         var layer = _openDropdownLayer.transform;
         _openDropdownBlocker = BuildDropdownBlocker(layer);
         _openDropdownPanel = dd.Style == DropdownStyle.Pill
@@ -316,5 +321,6 @@ internal sealed partial class WindowBuilder
         if (_openDropdownLayer != null) { UnityEngine.Object.Destroy(_openDropdownLayer); _openDropdownLayer = null; }
         _openDropdownPanel = null;
         _openDropdownBlocker = null;
+        _openDropdownOwner = null;
     }
 }
