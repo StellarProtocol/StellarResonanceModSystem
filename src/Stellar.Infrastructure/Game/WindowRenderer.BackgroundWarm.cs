@@ -95,7 +95,7 @@ internal sealed partial class WindowRenderer : IWindowBackgroundWarm
     {
         t.BgShifted = true; RestartWarmCount(t);
         t.Rect.anchoredPosition += new Vector2(BackgroundOffset, 0f);
-        _ticker?.BackgroundRoots.Add(t.Rect);
+        if (!t.SceneHudHidden) _ticker?.BackgroundRoots.Add(t.Rect);   // a scene HUD hide already listed it (.SceneHud.cs)
         _ticker?.MarkUiGeometryDirty();
     }
 
@@ -104,12 +104,12 @@ internal sealed partial class WindowRenderer : IWindowBackgroundWarm
         t.BgShifted = false;
         if (t.Rect == null) return;
         t.Rect.anchoredPosition -= new Vector2(BackgroundOffset, 0f);
-        _ticker?.BackgroundRoots.Remove(t.Rect);
+        if (!t.SceneHudHidden) _ticker?.BackgroundRoots.Remove(t.Rect);   // still off-screen for the scene HUD hide
         _ticker?.MarkUiGeometryDirty();
     }
 
-    // GetRect/SetRect speak the REAL position while a window sits shifted.
-    private static float ShiftX(WindowToken t) => t.BgShifted ? BackgroundOffset : 0f;
+    // GetRect/SetRect speak the REAL position while a window sits shifted — by a warm, a scene HUD hide (.SceneHud.cs), or both.
+    private static float ShiftX(WindowToken t) => (t.BgShifted ? BackgroundOffset : 0f) + (t.SceneHudHidden ? BackgroundOffset : 0f);
 }
 
 internal sealed partial class WindowBuilder

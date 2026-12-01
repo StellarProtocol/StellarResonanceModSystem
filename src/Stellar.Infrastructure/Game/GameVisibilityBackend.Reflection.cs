@@ -103,6 +103,7 @@ internal sealed partial class GameVisibilityBackend
     public VisibilityLayers Available =>
         (ProbeGameHud() ? VisibilityLayers.GameHud : VisibilityLayers.None)
         | VisibilityLayers.StellarOverlay
+        | (_setStellarHudHidden is not null ? VisibilityLayers.StellarHud : VisibilityLayers.None)
         | (ProbeNameplates() ? VisibilityLayers.Nameplates : VisibilityLayers.None)
         | (ProbeOtherPlayers() ? EntityShowTargets.Layers : VisibilityLayers.None)
         | (_effects?.Available ?? VisibilityLayers.None);

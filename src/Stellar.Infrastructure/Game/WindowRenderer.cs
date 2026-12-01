@@ -146,6 +146,8 @@ internal sealed partial class WindowRenderer : IWindowRenderer, IWindowOrder, IW
             token.ZTopmost = reg.Spec.Topmost;
             token.ZAct = ++_zact;
             ReorderWindows();
+            token.EditModeDragOnly = reg.Spec.EditModeDragOnly;
+            if (_sceneHudHidden) SyncSceneHud(token);   // registered while StellarHud is held: hidden too (.SceneHud.cs)
             ApplyContentMinWidth(token, force: true);   // before ApplySavedRect, so the restore clamps to it (.ContentMinWidth.cs)
             DumpRects(token, reg.Spec.Id);   // .Diagnostics.cs — self-gated on STELLAR_DIAGNOSTICS, else no-op
             return token;
@@ -274,6 +276,9 @@ internal sealed partial class WindowRenderer : IWindowRenderer, IWindowOrder, IW
         // Settings, History) are not edit-managed, so they stay gated by their own ShouldRender even in edit mode —
         // otherwise they'd render with no outline/handle: visible but not arrangeable.
         // A background warm (.BackgroundWarm.cs) is never hidden: kept active off-screen and applied like a shown window.
+        // StellarHud scene hide (.SceneHud.cs): two bool reads unless the layer is held or this window still carries it —
+        // the re-check follows layout-edit mode's force-show and windows shown while the layer is held.
+        if (_sceneHudHidden || t.SceneHudHidden) SyncSceneHud(t);
         var bg = InBackgroundWarm(t);
         // The layout editor's transient "Hide others" (t.EditHidden, .EditHide.cs) is the one hide that beats the force-show.
         var hideAll = !bg && (t.EditHidden || (hide || (PerfControls.MasterHudKill && reg.Spec.Category == Stellar.Abstractions.Domain.WindowCategory.HUD))
