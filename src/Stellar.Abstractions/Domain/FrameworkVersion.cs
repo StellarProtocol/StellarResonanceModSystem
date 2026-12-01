@@ -19,6 +19,7 @@ public static class FrameworkVersion
     /// <summary>
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
+    /// 2.38.0 adds <c>VisibilityLayers.StellarHud</c>: hide only HUD-category Stellar windows (additive enum bit; older frameworks ignore it).
     /// 2.37.0 adds <c>IPersonVisibility</c> (<c>IPluginServices.PersonVisibility</c>): hide specific people on this screen,
     /// or show only the people you choose (local, cleared with the scene like posing), and
     /// <c>ComboBoxElement.CaptionIsPlaceholder</c> (a muted prompt caption). Additive (a new service property only the
@@ -494,5 +495,5 @@ public static class FrameworkVersion
     /// lookup (periodic freeze); 1.4.0 added <c>IWindowControl.SetVisiblePersist</c>
     /// plus the native-UI grab-box / cutscene-reposition fixes.
     /// </summary>
-    public const string Value = "2.37.0";
+    public const string Value = "2.38.0";
 }

@@ -14,6 +14,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+_**2.38.0** (minor) — clean screen for photos and videos. Adds `VisibilityLayers.StellarHud`: hide only the HUD-category Stellar windows (meters, cooldown bars, party frames…) while Tools and Debug windows stay. Additive; no plugin rebuild, and older frameworks ignore the new layer._
+### Added
+- Photo plugins can now hide just your mod HUDs (meters, cooldown bars and similar) for a clean shot, while their own controls stay on screen.
+### Developer notes
+- **`VisibilityLayers.StellarHud = 1 << 21`** (2097152) on `ISceneVisibility.Hide`: while any token holds it, every window whose `WindowSpec.Category` is `WindowCategory.HUD` is hidden, including windows registered or shown while it is held. Composes like every other layer (hide wins; release restores only what this layer hid). `StellarOverlay` keeps its meaning (the whole window + layout-edit canvases); both can be held at once and release independently. `Available` reports it; `Hidden` reports it only while in force.
+- Mechanism (`WindowRenderer.SceneHud.cs`): per window root, because every window shares one canvas — a `CanvasGroup` on the root (alpha 0, `blocksRaycasts`/`interactable` off; added on the first hide) plus the background-warm off-screen shift (+100000 canvas units, listed in the ticker's `BackgroundRoots`), since the interaction ticker hit-tests rects and would otherwise still hover/drag/front-block an invisible window. The root stays active: nothing re-mounts, no OnDisable/OnEnable, the window keeps applying, focused fields are released. `GetRect`/`SetRect` keep speaking the real position (`ShiftX` sums the warm and scene shifts).
+- It never touches the window's own shown state: a window the plugin hides while the layer is held stays hidden on release; one it shows meanwhile appears on release. Layout-edit mode force-shows edit-managed HUD overlays (`EditModeDragOnly`), as it already does over `ShouldRender` and the Master HUD kill. Every framework-owned window (Settings, layout toolbar / reset dialog, perf overlay, colour editor / picker, help popover) is `Tools`, so none is affected. `IHudHost` (`HudSpec`) elements live on a separate canvas and are not covered (nor by `StellarOverlay`).
+- Cost: nothing per frame. The toggle walks the live windows once; each window apply adds two bool reads while the layer is not held. On 2.37.0 and older, `Hide((VisibilityLayers)2097152)` neither throws nor warns: the bit is unioned into the request, no backend step matches it, and `Hidden` never reports it.
+
 ## [2.37.0] - 2026-11-30
 _**2.37.0** (minor) — hide specific people. Adds `IPersonVisibility` (`IPluginServices.PersonVisibility`): hide one person at a time, or show only a chosen few, on this screen only; cleared when the scene ends, like posing. Adds `ComboBoxElement.CaptionIsPlaceholder`. Additive; no plugin rebuild. Also fixes the scene freeze: the game's own menus keep animating, and poses picked while frozen show at once._
 ### Added
