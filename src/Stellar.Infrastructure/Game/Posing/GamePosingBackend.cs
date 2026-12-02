@@ -51,9 +51,14 @@ internal sealed partial class GamePosingBackend : IPosingBackend
     /// <summary>Inside the settle window (no live read) — <c>IPosing.IsAvailable</c> is false meanwhile.</summary>
     public bool Settling => _settle.Settling;
 
+    /// <summary>The summons as posing targets (2.38.0; set by the host once the summon service exists).</summary>
+    internal ISummonPoseSource? Summons { get; set; }
+
     public PersonKind? KindOf(long uuid)
     {
-        if (_settle.Settling || _entities.EntityByUuid(uuid) is not { } entity) return null;
+        if (_settle.Settling) return null;
+        if (SummonIds.IsSummon(new EntityId(uuid))) return Summons?.PoseInfo(uuid) is null ? null : PersonKind.Summoned;
+        if (_entities.EntityByUuid(uuid) is not { } entity) return null;
         if (uuid == _entities.PlayerUuid()) return PersonKind.Self;
         return _entities.EntType(entity) switch
         {
@@ -92,6 +97,7 @@ internal sealed partial class GamePosingBackend : IPosingBackend
             {
                 PersonKind.Self => OpenSelf(out why),
                 PersonKind.Player => OpenCopy(uuid, out why),
+                PersonKind.Summoned => OpenSummon(uuid, out why),
                 _ => OpenNpc(uuid, ok => { OnNpcLoaded(uuid, ok, started); once.Report(ok); }, out why),
             };
         }
@@ -151,6 +157,15 @@ internal sealed partial class GamePosingBackend : IPosingBackend
             Undo(() => _calls.Actions.Recycle(copy), "removing the copy");
             throw;
         }
+    }
+
+    // A summon is posed on its own model (the summon service owns and recycles it): nothing is copied or hidden.
+    private IPoseModel? OpenSummon(long uuid, out string? why)
+    {
+        why = "the summon is not ready";
+        if (Summons?.PoseInfo(uuid) is not { } info || !_calls.Models.IsLive(info.Model)) return null;
+        var poser = new ModelPoser(_calls, new PoseSubject(() => null, info.Model, false, info.Gender, _calls.Models.Yaw(info.Model)));
+        return new SummonPoseModel(poser, _calls.Looks.Read(info.Model), _calls.Warn);
     }
 
     private IPoseModel? OpenNpc(long uuid, Action<bool> loaded, out string? why)

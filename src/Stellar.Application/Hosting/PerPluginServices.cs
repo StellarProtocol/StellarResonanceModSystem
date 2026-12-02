@@ -144,6 +144,7 @@ internal sealed class PerPluginServices : IPluginServices
     public IPosing Posing => (IPosing?)_freeCam?.Posing ?? _shared.Posing;
     public ILights Lights => (ILights?)_freeCam?.Lights ?? _shared.Lights;
     public IPersonVisibility PersonVisibility => (IPersonVisibility?)_freeCam?.People ?? _shared.PersonVisibility;
+    public ISummons Summons => (ISummons?)_freeCam?.Summons ?? _shared.Summons;
     public IPluginDownloads Downloads => _downloads ?? _shared.Downloads;
     public IReShade ReShade => _shared.ReShade;
     public IReShadeUniforms ReShadeUniforms => _reShadeUniforms ?? _shared.ReShadeUniforms;

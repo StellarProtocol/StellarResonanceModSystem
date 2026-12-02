@@ -11,6 +11,10 @@ public enum PersonKind
     Player,
     /// <summary>An NPC, posed as a locally generated model; the real NPC is hidden and never changed. Nothing is sent.</summary>
     Npc,
+    /// <summary>A summoned player (<c>ISummons</c>, framework 2.38.0), posed directly on the summon's own model — no copy is
+    /// made and no photo-member slot is used. Never listed by <c>IPosing.NearbyPeople</c>: list them from
+    /// <c>ISummons.Summoned</c>.</summary>
+    Summoned,
 }
 
 /// <summary>A person near the local player who can be posed.</summary>

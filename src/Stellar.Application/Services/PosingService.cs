@@ -203,7 +203,7 @@ internal sealed class PosingService : IPosing
     /// plus at most limit − 1 other players; NPC partners have their own list of limit. You are always posable.</summary>
     internal bool HasRoomFor(PoseTarget target)
     {
-        if (target.Kind == PersonKind.Self) return true;
+        if (target.Kind is PersonKind.Self or PersonKind.Summoned) return true;   // a summon is posed on its own model: no copy
         var cap = target.Kind == PersonKind.Player ? MemberLimit - 1 : MemberLimit;
         var used = 0;
         foreach (var t in _targets.Values)
@@ -245,6 +245,10 @@ internal sealed class PosingService : IPosing
         }
         RaiseChanged();
     }
+
+    /// <summary>A summon is about to be released (<c>SummonService.Releasing</c>, 2.38.0): its target is reset while the
+    /// summon's model still lives, then released like a person who left.</summary>
+    internal void ReleasePerson(long uuid) => OnPersonRemoved(uuid);
 
     // Runs on EVERY entity removal (the RemoveEntity prefix): nothing selected = return at once.
     private void OnPersonRemoved(long uuid)

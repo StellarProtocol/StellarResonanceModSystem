@@ -20,7 +20,7 @@ public static class FrameworkVersion
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
     /// 2.38.0 adds <c>VisibilityLayers.StellarHud</c>: hide only HUD-category Stellar windows (additive enum bit; older frameworks ignore it).
-    /// 2.38.0 also adds <c>LiveBoxElement</c> (a box that re-lays-out/redraws only itself) and <c>IPosing.PosedModel</c> (a posed copy's game model).
+    /// 2.38.0 also adds <c>LiveBoxElement</c> (a box that re-lays-out/redraws only itself), <c>IPosing.PosedModel</c> (a posed copy's game model) and <c>ISummons</c> (summon an absent player).
     /// 2.37.0 adds <c>IPersonVisibility</c> (<c>IPluginServices.PersonVisibility</c>): hide specific people on this screen,
     /// or show only the people you choose (local, cleared with the scene like posing), and
     /// <c>ComboBoxElement.CaptionIsPlaceholder</c> (a muted prompt caption). Additive (a new service property only the
