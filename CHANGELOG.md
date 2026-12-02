@@ -14,7 +14,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
-## [Unreleased]
+## [2.38.0] - 2026-12-02
 _**2.38.0** (minor) — clean screen for photos and videos. Adds `VisibilityLayers.StellarHud`: hide only the HUD-category Stellar windows (meters, cooldown bars, party frames…) while Tools and Debug windows stay. Also adds `LiveBoxElement`: a fixed-size box for fast-changing readouts that re-lays-out and redraws only itself; `IPosing.PosedModel`: the game model of a posed photo copy; `IPosePlacement` on pose targets: move a posed person, reset a pose but keep the copy, and a copy of you on demand; and `ISummons` (`IPluginServices.Summons`): find a player by name or UID and summon a local, posable model of them; and `ComboRow` pictures, tag chips and per-row action buttons. Additive; no plugin rebuild, and older frameworks ignore the new layer. In-game validated 2026-12-02 with Photo Studio (Motion Studio + Pose)._
 ### Added
 - Photo plugins can now hide just your mod HUDs (meters, cooldown bars and similar) for a clean shot, while their own controls stay on screen.
