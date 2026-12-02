@@ -305,6 +305,40 @@ public sealed class SummonServiceTests
         Assert.Null(r.Svc.Search("  "));
     }
 
+    // fw 2.38.0 fix: SearchFriend is name-only on the server; a UID goes to a social-data lookup that does not use the
+    // game's search cooldown — it neither waits for it nor starts it, but still waits for a search in flight (one Lua slot).
+    [Fact]
+    public void A_uid_search_skips_the_cooldown_but_not_a_search_in_flight()
+    {
+        var r = new SummonRig();
+        var uid = r.Svc.Search(" 4071234 ")!;
+        Assert.Equal(SummonSearchState.Searching, uid.State);
+        Assert.Equal(0f, r.Svc.SearchCooldown);                // a UID search starts no cooldown
+        Assert.Equal(SummonSearchState.Cooldown, r.Svc.Search("4071234")!.State);   // one in flight
+        r.Backend.Searches[0].Matches = new[] { new SummonMatch(Qeno, 4071234, "Qeno", 1, "Stormblade", 60) };
+        r.Backend.Searches[0].Answer = SummonSearchState.Found;   // Cd 0: a UID hit
+        r.Svc.Tick();
+        Assert.Equal(0f, r.Svc.SearchCooldown);
+        r.Svc.Search("Qeno");                                  // a name search starts the cooldown …
+        r.Backend.Searches[1].Answer = SummonSearchState.NoneFound;
+        r.Backend.Searches[1].Cd = 10f;
+        r.Svc.Tick();
+        Assert.Equal(SummonSearchState.Cooldown, r.Svc.Search("Mira")!.State);
+        Assert.Equal(SummonSearchState.Searching, r.Svc.Search("4071234")!.State);   // … which a UID ignores
+        Assert.Equal(3, r.Backend.Searches.Count);
+    }
+
+    [Theory]
+    [InlineData("4071234", true)]
+    [InlineData("  12  ", true)]
+    [InlineData("999999999999999", true)]      // 15 digits
+    [InlineData("1000000000000000", false)]    // 16 digits
+    [InlineData("0", false)]
+    [InlineData("12a", false)]
+    [InlineData("Qeno", false)]
+    [InlineData("+12", false)]
+    public void Uid_text_rule(string text, bool expected) => Assert.Equal(expected, SummonService.IsUid(text));
+
     [Fact]
     public void A_search_answer_raises_Changed_once_and_re_anchors_the_cooldown()
     {

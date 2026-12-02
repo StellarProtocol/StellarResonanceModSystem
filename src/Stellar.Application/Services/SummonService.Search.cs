@@ -29,17 +29,33 @@ internal sealed partial class SummonService
     public ISummonSearch? Search(string text)
     {
         if (string.IsNullOrWhiteSpace(text) || !IsAvailable) return null;
-        var left = SearchCooldown;
+        // A UID is looked up by social data, not the friend search (SummonLua: SearchFriend is name-only on the server),
+        // and does not use the game's search cooldown — but the game side has ONE answer slot, so it still waits for a
+        // search in flight. A UID that matches nobody falls back to the name search in Lua, which then answers with (and
+        // re-anchors) the cooldown as before.
+        var uid = IsUid(text);
+        var left = Math.Max(uid ? 0f : SearchCooldown, _searches.Count > 0 ? 1f : 0f);
         if (left > 0f) return new SummonSearch(text, null, SummonSearchState.Cooldown, left, _warn);
         ISummonSearchJob? job;
         try { job = _backend.StartSearch(text); }
         catch (Exception ex) { _warn("summons: could not start a search: " + ex.Message); job = null; }
         if (job is null) return new SummonSearch(text, null, SummonSearchState.Failed, 0f, _warn);
         var now = _now();
-        _nextSearchAtMs = now + (long)(DefaultSearchCooldown * 1000f);
+        if (!uid) _nextSearchAtMs = now + (long)(DefaultSearchCooldown * 1000f);
         var search = new SummonSearch(text, job, SummonSearchState.Searching, 0f, _warn);
         _searches.Add((search, now));
         return search;
+    }
+
+    /// <summary>A UID search: the trimmed text is 1–15 digits, a positive number below 2^53 (Lua's exact integer range for
+    /// the game's int64 ids). Pure; the Lua side applies the same rule.</summary>
+    internal static bool IsUid(string text)
+    {
+        var t = text.Trim();
+        if (t.Length is 0 or > 15) return false;
+        foreach (var c in t)
+            if (c is < '0' or > '9') return false;
+        return long.Parse(t, System.Globalization.CultureInfo.InvariantCulture) is > 0 and < 1L << 53;
     }
 
     private void PollSearches()

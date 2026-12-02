@@ -28,10 +28,12 @@ public interface ISummons
     /// cooldown. No game read.</summary>
     float SearchCooldown { get; }
 
-    /// <summary>Searches players by name or UID (the text goes to the server as typed). Returns at once: the handle is
+    /// <summary>Searches players by name or UID. A name goes to the game's friend search as typed. A UID (the trimmed text
+    /// is 1–15 digits) is looked up directly and answers that ONE player; it ignores <see cref="SearchCooldown"/> and does
+    /// not start it, and falls back to the name search when no player has that UID. Returns at once: the handle is
     /// <see cref="SummonSearchState.Searching"/> until the answer arrives (<see cref="ISummonSearch.Changed"/>), or already
-    /// <see cref="SummonSearchState.Cooldown"/> while <see cref="SearchCooldown"/> runs (nothing sent). Null when not
-    /// available or the text is blank.</summary>
+    /// <see cref="SummonSearchState.Cooldown"/> while <see cref="SearchCooldown"/> runs or another search is still in
+    /// flight (nothing sent). Null when not available or the text is blank.</summary>
     /// <param name="nameOrUid">A player name (several players may match) or a UID.</param>
     ISummonSearch? Search(string nameOrUid);
 
