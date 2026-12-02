@@ -12,9 +12,9 @@ namespace Stellar.Application.Services;
 /// </summary>
 internal sealed partial class PoseTarget
 {
-    /// <summary>Metres a placement may move a person off their anchor on each axis (Motion Studio's copy range, user
-    /// 2026-12-02).</summary>
-    internal const float MaxPlacement = 30f;
+    /// <summary>Metres a placement may move a person off their anchor on each axis (Motion Studio's copy range;
+    /// raised 30 → 50 m, user 2026-12-02).</summary>
+    internal const float MaxPlacement = 50f;
 
     private bool _selfCopy;   // you are seen as a copy of you (made by a placement) until a full reset / release
 

@@ -8,15 +8,16 @@ using Xunit;
 
 namespace Stellar.Application.Tests.Posing;
 
-// 2.38.0 IPosePlacement: placement off the anchor (clamped ±30 m, replayed into a model that arrives later), the
+// 2.38.0 IPosePlacement: placement off the anchor (clamped ±50 m, replayed into a model that arrives later), the
 // keep-the-copy pose reset (falls back to the full reset where there is no finished copy), and the copy of you made by
 // the first non-zero placement (takes a player photo-member slot, replays the whole intent into the copy).
 public sealed class PosingPlacementTests
 {
     [Fact]
-    public void Placement_is_clamped_to_30_m_and_a_non_number_reads_as_0()
+    public void Placement_is_clamped_to_50_m_and_a_non_number_reads_as_0()
     {
-        Assert.Equal(new PosePlacement(30f, -30f, 1.5f), PoseTarget.ClampPlacement(45f, -99f, 1.5f));
+        Assert.Equal(new PosePlacement(50f, -50f, 1.5f), PoseTarget.ClampPlacement(52.5f, -50.01f, 1.5f));
+        Assert.Equal(new PosePlacement(49.5f, -45f, 0f), PoseTarget.ClampPlacement(49.5f, -45f, 0f));   // within the limit: unchanged
         Assert.Equal(new PosePlacement(0f, 0f, 0f), PoseTarget.ClampPlacement(float.NaN, float.PositiveInfinity, float.NegativeInfinity));
         Assert.True(PosePlacement.None.IsZero);
     }

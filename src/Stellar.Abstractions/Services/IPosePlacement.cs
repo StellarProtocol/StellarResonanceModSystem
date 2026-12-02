@@ -19,7 +19,7 @@ public interface IPosePlacement
     /// <summary>Moves this person <paramref name="side"/> m to the right, <paramref name="forward"/> m forward and
     /// <paramref name="height"/> m up from their ANCHOR — where their copy / stand-in / summon stood when it was first
     /// moved (where it appeared) — along the facing they had when first posed (<see cref="IPoseTarget.Yaw"/> turns them,
-    /// not the axes). Each value is clamped to ±30 m (a non-number reads as 0); all three 0 = back on the anchor. Makes the
+    /// not the axes). Each value is clamped to ±50 m (a non-number reads as 0); all three 0 = back on the anchor. Makes the
     /// copy / stand-in on first use, like every control. The local player is posed live and never moved: the first
     /// non-zero placement makes a local copy of you (the game's photo copy, as for other players) that takes over your
     /// current action, expression, look and facing, and hides the real you on this screen only (your character stays where
