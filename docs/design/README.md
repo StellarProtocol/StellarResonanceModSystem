@@ -12,3 +12,4 @@ maintained and can be out of date. The current, maintained documentation is at
 | [`framework-v2.1-interop-foundation.md`](framework-v2.1-interop-foundation.md) | Plan for the 2.1 interop / plugin-SDK foundation |
 | [`ui-crispness-plan.md`](ui-crispness-plan.md) | Diagnosis and plan for overlay text/icon crispness |
 | [`design-space-units-plan.md`](design-space-units-plan.md) | Earlier UI units plan — superseded by `ui-crispness-plan.md` |
+| [`framework-2.38-summons.md`](framework-2.38-summons.md) | `ISummons` (2.38.0): summon an absent player — rules, posing integration, deviations from the plugin port |
