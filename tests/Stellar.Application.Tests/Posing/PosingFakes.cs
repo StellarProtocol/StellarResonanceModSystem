@@ -55,6 +55,10 @@ internal sealed class FakePosingBackend : IPosingBackend
     public bool Settling { get; set; }
     public event Action<long>? PersonRemoved;
 
+    /// <summary>What <c>PosedModel</c> answers per person (the backend's copy / stand-in map); absent = null.</summary>
+    public readonly Dictionary<long, object> Posed = new();
+    public object? PosedModel(long uuid) => Posed.TryGetValue(uuid, out var m) ? m : null;
+
     public PoseActionReading ReadAction(long uuid)
     {
         LiveActionReads++;

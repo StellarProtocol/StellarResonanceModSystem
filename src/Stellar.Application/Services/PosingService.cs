@@ -161,6 +161,15 @@ internal sealed class PosingService : IPosing
         return _targets.Count > 0 && _targets.TryGetValue(person.Value, out var t) && t.TryGetVisiblePosition(out position);
     }
 
+    // Only a selected person (like TryGetVisiblePosition): the backend's own map answers for every posed copy, but a
+    // person nobody selected has no copy, and the dictionary probe keeps the no-target case to one Count read.
+    public object? PosedModel(EntityId person)
+    {
+        if (_targets.Count == 0 || !IsAvailable || !_targets.ContainsKey(person.Value)) return null;
+        try { return Backend.PosedModel(person.Value); }
+        catch { return null; }   // a plugin-facing read: a failure reads as "no model", never a warning per call
+    }
+
     public bool TryGetCurrentAction(EntityId person, out int actionId, out float moment)
     {
         var r = PoseActionReading.None;

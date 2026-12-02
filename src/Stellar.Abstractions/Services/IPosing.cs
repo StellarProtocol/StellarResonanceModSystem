@@ -18,7 +18,7 @@ namespace Stellar.Abstractions.Services;
 /// beyond it a target reports <see cref="PoseTargetState.Full"/>. While the scene freeze (<see cref="ISceneFreeze"/>) is
 /// on, posed copies and models freeze too. Main thread only.
 /// </summary>
-public interface IPosing
+public interface IPosing : IPosedModels
 {
     /// <summary>True while the player is in the world and the scene has settled (false for about 2 s after a zone change
     /// while the game rebuilds every entity) — the only time people can be posed. Independent of the free camera.</summary>

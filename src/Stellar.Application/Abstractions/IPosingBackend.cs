@@ -27,8 +27,17 @@ internal readonly record struct PoseActionReading(int ActionId, float Moment)
     public bool IsPlaying => ActionId > 0;
 }
 
+/// <summary>The posed models by person (<c>IPosing.PosedModel</c>, 2.38.0). A base of <see cref="IPosingBackend"/>,
+/// which is at the interface-size budget (STELLAR0005).</summary>
+internal interface IPosedModelSource
+{
+    /// <summary>The model <paramref name="uuid"/> is seen as while posed — their photo copy or NPC stand-in (the game's
+    /// ZModel); null for the local player (posed live), while an NPC model loads and once closed. No game read.</summary>
+    object? PosedModel(long uuid);
+}
+
 /// <summary>Game side of <c>IPosing</c> (recon docs/recon/photo-posing-recon.md, runs 4–5). Main thread.</summary>
-internal interface IPosingBackend
+internal interface IPosingBackend : IPosedModelSource
 {
     /// <summary>Self / player / NPC for a live entity; null when it is gone or is not a person.</summary>
     PersonKind? KindOf(long uuid);
