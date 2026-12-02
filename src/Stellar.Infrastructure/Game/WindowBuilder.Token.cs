@@ -152,6 +152,7 @@ internal sealed partial class WindowBuilder
             // back" bug — the tab switch was forcing this rebuild). Force it now.
             if (Rect != null) try { LayoutRebuilder.ForceRebuildLayoutImmediate(Rect); } catch { }
             RelayoutKeepAlives();   // a kept-alive branch is its own layout root — the window rebuild above stops at it
+            RelayoutAllBoxes();     // so is every live box (.LiveBox.cs)
             _minWidthDue = 1;   // layout is current NOW (forced) → a font-scale/theme growth is measured next apply
         }
 
@@ -164,7 +165,7 @@ internal sealed partial class WindowBuilder
             if (KeepAlives.Count > 0) TickKeepAliveRefresh();   // a parked branch whose data changed refreshes in the background
             // Every binding built inside a parked KeepAlive branch is skipped (GatedBinding.Runs; null gate = always runs).
             var structuralChange = false;
-            _bgStructural = false;
+            _bgStructural = false; _boxStructural = false; _boxMoved = false;
             for (var i = 0; i < VirtualLists.Count; i++) if (GatedBinding.Runs(VirtualLists[i] as GatedBinding)) Note(ref structuralChange, VirtualLists[i] as GatedBinding, VirtualLists[i].Apply());
             // Visibility (Conds/Lists) next so SetActive is settled before value pulls — matches HudElementBuilder.
             // A SetActive that changes which branch/rows are shown also changes the content's preferred size, but
@@ -181,8 +182,8 @@ internal sealed partial class WindowBuilder
             }
             for (var i = vlBuilt; i < VirtualLists.Count; i++) if (GatedBinding.Runs(VirtualLists[i] as GatedBinding)) Note(ref structuralChange, VirtualLists[i] as GatedBinding, VirtualLists[i].Apply());
             for (var i = 0; i < Lists.Count; i++) if (GatedBinding.Runs(Lists[i])) Note(ref structuralChange, Lists[i], Lists[i].Apply());
-            if (_bgStructural) RelayoutWarmingKeepAlives();
-            MovedUnderPointer = (Layers.Count > 0 && ApplyLayers()) | structuralChange | flipped;
+            RelayoutBoundaries();
+            MovedUnderPointer = (Layers.Count > 0 && ApplyLayers()) | structuralChange | flipped | _boxMoved;
             // Force the FIRST layout immediately even with no structural change: width-readback bindings (a
             // FillWidth LineChart reads its laid-out plot width) must see the resolved geometry on their first
             // poll, and a window with no Conditionals/Lists would otherwise leave _laidOut false and the rect
@@ -198,7 +199,7 @@ internal sealed partial class WindowBuilder
                 try
                 {
                     if (_laidOut) LayoutRebuilder.MarkLayoutForRebuild(Rect);
-                    else { LayoutRebuilder.ForceRebuildLayoutImmediate(Rect); _laidOut = true; }
+                    else { LayoutRebuilder.ForceRebuildLayoutImmediate(Rect); _laidOut = true; RelayoutAllBoxes(); }
                 }
                 catch { }
                 MarkMinWidthDue();
@@ -223,10 +224,28 @@ internal sealed partial class WindowBuilder
                 if (GatedBinding.Runs(Layers[i]) && Layers[i].Apply() && !GatedBinding.InBackground(Layers[i])) flipped = true;
             return flipped;
         }
+        // Where a structural change re-lays-out (LiveBoxRules.Route): the window, a warming KeepAlive branch, or one live box.
         private void Note(ref bool structural, GatedBinding? b, bool changed)
         {
             if (!changed) return;
-            if (GatedBinding.InBackground(b)) _bgStructural = true; else structural = true;
+            var bg = GatedBinding.InBackground(b);
+            switch (LiveBoxRules.Route(b?.Box != null, bg))
+            {
+                case StructuralScope.Box:
+                    b!.Box!.StructuralPending = true; _boxStructural = true;
+                    if (!bg) _boxMoved = true;   // still swaps what is under a still pointer → hover rescan
+                    break;
+                case StructuralScope.Background: _bgStructural = true; break;
+                default: structural = true; break;
+            }
+        }
+        private bool _boxMoved;   // a visible box had a structural change this apply (→ MovedUnderPointer)
+
+        // Structural changes that stayed inside a layout boundary: re-lay-out just those boundaries, not the window.
+        private void RelayoutBoundaries()
+        {
+            if (_bgStructural) RelayoutWarmingKeepAlives();   // warming KeepAlive branches (.KeepAlive.cs)
+            if (_boxStructural) RelayoutPendingBoxes();       // live boxes (.LiveBox.cs)
         }
 
         /// <summary>Background (warming, off-screen) bubbles that still owed a width measure after the last apply

@@ -102,9 +102,11 @@ internal sealed partial class WindowBuilder
         RestoreScope(scope);
         var marks = new BindingMarks(token);
         var alive = AliveMarks(token, scope.Alive);
+        var box = scope.Box != null ? GatedMarks(token) : null;
         try { BuildElement(el, parent, token); }
         finally { RestoreScope(prev); }
         TagAlive(token, alive, scope.Alive);   // inside a KeepAlive branch: gate every binding just built (.KeepAlive.cs)
+        TagBox(token, box, scope.Box);         // inside a live box: its structural changes stay in the box (.LiveBox.cs)
         if (scope.BubbleOwner is { } owner) { TagBubbleOwner(token, marks, owner); owner.MarkDirty(); }
     }
 
@@ -115,13 +117,14 @@ internal sealed partial class WindowBuilder
         public readonly SurfaceStyle Surface; public readonly GameObject? Gate; public readonly int WidthRowDepth;
         public readonly BubbleBinding? BubbleOwner;   // innermost enclosing BubbleElement (.BubbleOwner.cs)
         public readonly AliveGate? Alive;             // innermost enclosing KeepAlive branch (.KeepAlive.cs)
-        public BuildScope(SurfaceStyle surface, GameObject? gate, int widthRowDepth, BubbleBinding? bubbleOwner, AliveGate? alive)
-        { Surface = surface; Gate = gate; WidthRowDepth = widthRowDepth; BubbleOwner = bubbleOwner; Alive = alive; }
-        public BuildScope WithAlive(AliveGate alive) => new(Surface, Gate, WidthRowDepth, BubbleOwner, alive);
+        public readonly LiveBoxGate? Box;             // innermost enclosing LiveBoxElement (.LiveBox.cs)
+        public BuildScope(SurfaceStyle surface, GameObject? gate, int widthRowDepth, BubbleBinding? bubbleOwner, AliveGate? alive, LiveBoxGate? box)
+        { Surface = surface; Gate = gate; WidthRowDepth = widthRowDepth; BubbleOwner = bubbleOwner; Alive = alive; Box = box; }
+        public BuildScope WithAlive(AliveGate alive) => new(Surface, Gate, WidthRowDepth, BubbleOwner, alive, Box);
     }
-    private BuildScope CaptureScope() => new(_surface, _condGate, _widthRowDepth, _bubbleOwner, _alive);
+    private BuildScope CaptureScope() => new(_surface, _condGate, _widthRowDepth, _bubbleOwner, _alive, _liveBox);
     private void RestoreScope(BuildScope s)
-    { _surface = s.Surface; _condGate = s.Gate; _widthRowDepth = s.WidthRowDepth; _bubbleOwner = s.BubbleOwner; _alive = s.Alive; }
+    { _surface = s.Surface; _condGate = s.Gate; _widthRowDepth = s.WidthRowDepth; _bubbleOwner = s.BubbleOwner; _alive = s.Alive; _liveBox = s.Box; }
 
     // RowElement: an HLG row (Gap 0 = the default RowGap), optionally justified. A ConstrainsWindowMinWidth row is
     // also recorded on the token so the renderer can derive the window's minimum width from its natural width

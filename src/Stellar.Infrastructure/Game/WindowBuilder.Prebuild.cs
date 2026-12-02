@@ -172,10 +172,12 @@ internal sealed partial class WindowBuilder
         RestoreScope(item.Scope);
         var marks = new BindingMarks(t);
         var alive = AliveMarks(t, item.Scope.Alive);
+        var box = item.Scope.Box != null ? GatedMarks(t) : null;
         _slicer = IsSliceable(item.El) ? br.Work : null;
         try { BuildElement(item.El, item.Parent, t); }
         finally { _slicer = null; RestoreScope(prev); }
         TagAlive(t, alive, item.Scope.Alive);   // a KeepAlive branch's bindings are gated (.KeepAlive.cs)
+        TagBox(t, box, item.Scope.Box);         // a live box's bindings re-lay-out only the box (.LiveBox.cs)
         if (item.Scope.BubbleOwner is { } owner) { TagBubbleOwner(t, marks, owner); owner.MarkDirty(); }
         // A Conditional's own GameObjects are toggled by its CondBinding (never a unit). A bubble's content is measured by
         // its BubbleBinding, so it stays active through the first layout — recorded as SOFT units, which only a re-warm
