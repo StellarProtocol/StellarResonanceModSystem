@@ -129,6 +129,15 @@ public interface ISummoned : ISummonedInfo
     /// <summary>Removes the summon now (its posing target is released first). Idempotent.</summary>
     void Release();
 
+    /// <summary>The summoned player's portrait as the game shows it on name cards — the same picture and rules as
+    /// <see cref="ISummonSearch.Portrait"/> (their custom photo when they set one, downloaded once; else their chosen or
+    /// default portrait) — as a texture for <c>GameTextureElement</c> or <c>ComboRow.Picture</c> (the method group fits
+    /// <c>ComboPictureSource</c>: <c>Picture = summoned.Portrait</c>), with its atlas <paramref name="uv"/>. Available
+    /// once the player's look arrived (still <see cref="SummonState.Loading"/> at first); null before that, while it
+    /// loads, when there is none, or once released / failed. Cheap enough to call every frame. Since framework 2.38.0.</summary>
+    /// <param name="uv">The texture region to draw (whole texture when null is returned).</param>
+    object? Portrait(out UvRect uv);
+
     /// <summary>Raised (main thread) when <see cref="ISummonedInfo.State"/> changed.</summary>
     event Action? StateChanged;
 }

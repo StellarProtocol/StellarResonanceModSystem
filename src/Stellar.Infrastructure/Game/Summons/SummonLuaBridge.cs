@@ -46,7 +46,7 @@ internal sealed class SummonLuaBridge
         if (charId <= 0 || charId >= MaxExactLuaInt || !Compiled()) return 0;
         var n = ++_serial;
         _lua.DoString("__stFwSumFetch(" + charId.ToString(CultureInfo.InvariantCulture) + ",'" + SummonLua.FetchResult(n) + "','" +
-                      SummonLua.FetchModel(n) + "')");
+                      SummonLua.FetchModel(n) + "','" + SummonLua.FetchPortrait(n) + "')");
         return n;
     }
 

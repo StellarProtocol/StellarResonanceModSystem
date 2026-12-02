@@ -326,4 +326,20 @@ public sealed class SummonServiceTests
         r.NowMs += 3_000;
         Assert.Equal(0f, r.Svc.SearchCooldown);
     }
+
+    [Fact]
+    public void A_summons_portrait_comes_from_its_build_until_released()
+    {
+        var r = new SummonRig();
+        var s = r.Svc.Summon(new object(), Qeno, null)!;
+        var tex = new object();
+        r.Backend.Builds[0].PortraitTex = tex;
+        Assert.Same(tex, s.Portrait(out _));   // already while loading: the look arrived first
+        r.Land();
+        Assert.Same(tex, s.Portrait(out var uv));
+        Assert.Equal(new UvRect(0f, 0f, 1f, 1f), uv);
+        s.Release();
+        Assert.Null(s.Portrait(out uv));
+        Assert.Equal(new UvRect(0f, 0f, 1f, 1f), uv);
+    }
 }

@@ -7,7 +7,11 @@ namespace Stellar.Infrastructure.Game.Summons;
 
 /// <summary>Everything a build calls, in one record (keeps the constructor small).</summary>
 internal sealed record SummonGame(SummonLuaBridge Lua, SummonModelCalls Models, PoseModelCalls Pose, SummonVisibility Visibility,
-    SummonIdleClips Idle, Func<long> NowMs, Action<string> Info, Action<long> Drain);
+    SummonIdleClips Idle, Func<long> NowMs, Action<string> Info, Action<long> Drain)
+{
+    /// <summary>Portrait textures (2.38.0 <c>ISummoned.Portrait</c>); null = no portraits.</summary>
+    public SummonPortraits? Portraits { get; init; }
+}
 
 /// <summary>
 /// One summon, from request to recycle — the chain Photo Studio's Motion Studio "Clone player" validated in-game
@@ -32,6 +36,7 @@ internal sealed class SummonBuild : ISummonBuild
     private Step _step = Step.Fetch;
     private long _fetchKey, _until, _started, _fetchedAt, _madeAt;
     private object? _helper, _clone;
+    private SummonPortraitSlot? _portrait;
     private uint _uid;
 
     public SummonBuild(SummonGame game, long charId, Vector3 pos, Quaternion rot)
@@ -80,6 +85,13 @@ internal sealed class SummonBuild : ISummonBuild
 
     public bool PlayIdle() => _step == Step.Ready && _g.Idle.Play(_uid, Gender);
 
+    /// <summary>From the moment the look arrived (the model may still be loading) until recycled.</summary>
+    public object? Portrait(out UvRect uv)
+    {
+        if (_step == Step.Gone || _portrait is null) { uv = new UvRect(0f, 0f, 1f, 1f); return null; }
+        return _portrait.Get(out uv);
+    }
+
     public void MoveTo(Position3D at, float yaw)
     {
         if (_step == Step.Ready && _clone is { } m) _g.Pose.Place(m, new Vector3(at.X, at.Y, at.Z), Quaternion.Euler(0f, yaw, 0f));
@@ -103,6 +115,8 @@ internal sealed class SummonBuild : ISummonBuild
         if (!parsed.Ok) return Fail("look: " + parsed.Error);
         Name = parsed.Name;
         Gender = parsed.Gender;
+        if (parsed.Portrait is { } pick && _g.Portraits is { } portraits)
+            _portrait = new SummonPortraitSlot(portraits, _g.Lua, _g.NowMs, (pick, key));
         _helper = _g.Models.AsModel(_g.Lua.TakeModel(key));
         if (_helper is null) return Fail("the parked model is not a ZModel");
         _g.Pose.Place(_helper, _pos, _rot);

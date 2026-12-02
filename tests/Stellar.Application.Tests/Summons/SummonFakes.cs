@@ -20,6 +20,8 @@ internal sealed class FakeBuild : ISummonBuild
     public void Reassert() => Reasserts++;
     public bool PlayIdle() { Idles++; return true; }
     public void MoveTo(Position3D at, float yaw) { }
+    public object? PortraitTex;
+    public object? Portrait(out UvRect uv) { uv = new UvRect(0f, 0f, 1f, 1f); return PortraitTex; }
     public void Recycle() => Recycled++;
 }
 

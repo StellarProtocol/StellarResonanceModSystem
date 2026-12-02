@@ -57,6 +57,14 @@ internal sealed class Summoned : ISummoned
 
     public void Release() => _svc.Release(this);
 
+    public object? Portrait(out UvRect uv)
+    {
+        uv = new UvRect(0f, 0f, 1f, 1f);
+        if (State is SummonState.Released or SummonState.Failed || _build is null) return null;
+        try { return _build.Portrait(out uv); }
+        catch { uv = new UvRect(0f, 0f, 1f, 1f); return null; }   // polled per frame: a failure reads as "no portrait"
+    }
+
     /// <summary>Moves to <paramref name="next"/> and raises <see cref="StateChanged"/>; false when already there.</summary>
     internal bool SetState(SummonState next, string? failReason = null)
     {

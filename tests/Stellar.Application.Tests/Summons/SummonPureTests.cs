@@ -87,13 +87,28 @@ public sealed class SummonPureTests
         var err = SummonAnswers.ParseFetch("ERR no social data for 42");
         Assert.False(err.Ok);
         Assert.Equal("ERR no social data for 42", err.Error);
+        Assert.Null(ok.Portrait);   // the 3-field answer (no portrait pick)
+    }
+
+    [Fact]
+    public void A_fetch_answer_carries_the_portrait_pick()
+    {
+        var a = SummonAnswers.ParseFetch("OK\t2\tQeno\tui/head/1\t0\t0");
+        Assert.Equal("Qeno", a.Name);
+        Assert.Equal("ui/head/1", a.Portrait!.ImagePath);
+        Assert.Equal(0, a.Portrait.TextureId);
+        Assert.False(a.Portrait.Custom);
+        var b = SummonAnswers.ParseFetch("OK\t1\tBabel\tnil\t17\t1");
+        Assert.Equal("", b.Portrait!.ImagePath);
+        Assert.Equal(17, b.Portrait.TextureId);
+        Assert.True(b.Portrait.Custom);
     }
 
     [Theory]
     [InlineData(typeof(Stellar.Abstractions.Services.ISummons), 8)]
     [InlineData(typeof(Stellar.Abstractions.Services.ISummonSearch), 6)]
     [InlineData(typeof(Stellar.Abstractions.Services.ISummonedInfo), 5)]
-    [InlineData(typeof(Stellar.Abstractions.Services.ISummoned), 5)]
+    [InlineData(typeof(Stellar.Abstractions.Services.ISummoned), 6)]
     public void Contract_member_counts_are_pinned(Type contract, int expected)
     {
         Assert.Equal(expected, ContractMembers.Count(contract));

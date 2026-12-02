@@ -35,6 +35,9 @@ internal interface ISummonModel
 
     /// <summary>Places the model.</summary>
     void MoveTo(Position3D at, float yaw);
+
+    /// <summary>The player's portrait texture once their look arrived (throttled resolution; null while loading / none).</summary>
+    object? Portrait(out UvRect uv);
 }
 
 /// <summary>One summon being built and then kept: fetch the look → helper model → ECS clone → ready. Main thread.</summary>

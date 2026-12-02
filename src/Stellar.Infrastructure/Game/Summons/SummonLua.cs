@@ -25,11 +25,12 @@ namespace Stellar.Infrastructure.Game.Summons;
 internal static class SummonLua
 {
     /// <summary>Set by the chunk; bump the number when the chunk changes so a reloaded framework recompiles.</summary>
-    public const string Flag = "__stFwSumLua1";
+    public const string Flag = "__stFwSumLua2";
     public const string FindResult = "__stFwSumFindRes";
 
     public static string FetchResult(long n) => "__stFwSumRes" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public static string FetchModel(long n) => "__stFwSumModel" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public static string FetchPortrait(long n) => "__stFwSumAvF" + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public static string PortraitResult(long search, int index) =>
         "__stFwSumAv" + search.ToString(System.Globalization.CultureInfo.InvariantCulture) + "_" +
         index.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -120,11 +121,14 @@ rawset(_G, '__stFwSumFind', function(q)
 end)
 ";
 
-    // Answer: 'OK\t<gender 1|2>\t<name>' with the model parked in mk, or 'ERR …'.
+    // Answer: 'OK\t<gender 1|2>\t<name>\t<image path>\t<default texture id>\t<custom 1|0>' with the model parked in mk, or
+    // 'ERR …'. The portrait pick is the search's (same setHeadImageBySocialData recipe, 2.38.0 — ISummoned.Portrait); a
+    // custom photo starts its CDN download at once in its own coroutine, the native texture id parked in pk ('0' = none).
     private const string FetchChunk = @"
-rawset(_G, '__stFwSumFetch', function(cid, rk, mk)
+rawset(_G, '__stFwSumFetch', function(cid, rk, mk, pk)
   rawset(_G, rk, nil)
   rawset(_G, mk, nil)
+  rawset(_G, pk, nil)
   local ok, err = pcall(function()
     Z.CoroUtil.create_coro_xpcall(function()
       local cs = Z.CancelSource.Rent()
@@ -137,7 +141,35 @@ rawset(_G, '__stFwSumFetch', function(cid, rk, mk)
       local b = sd.basicData or {}
       local g = 2
       if b.gender == Z.PbEnum('EGender', 'GenderMale') then g = 1 end
-      rawset(_G, rk, 'OK\t' .. g .. '\t' .. (string.gsub(tostring(b.name), '[\t\n]', ' ')))
+      local img, dtex, cust = '', 0, 0
+      pcall(function()
+        local snap, svm, swv = Z.VMMgr.GetVM('snapshot'), Z.VMMgr.GetVM('social'), Z.VMMgr.GetVM('switch')
+        local mid = svm.GetModelId(sd) or 0
+        local on = swv.CheckFuncSwitch(E.FunctionID.DisplayCustomHeadPhoto)
+        local ai = sd.avatarInfo
+        local av, url = -1, ''
+        if ai then
+          av = ai.avatarId or -1
+          if ai.profile then url = tostring(ai.profile.url or '') end
+        end
+        if ai and av ~= 0 and av ~= 1 then
+          img = snap.GetConfigHeadProtrait(av) or ''
+        else
+          local p = snap.GetInternalHeadPortrait(cid, mid)
+          if on and type(p) == 'number' then dtex = p
+          elseif type(p) == 'string' then img = p
+          else img = snap.GetModelHeadPortrait(mid) or '' end
+          if img == '' and dtex == 0 then img = snap.GetModelHeadPortrait(mid) or '' end
+          if ai and on and url ~= '' then cust = 1 end
+        end
+      end)
+      if cust == 1 then
+        Z.CoroUtil.create_coro_xpcall(function()
+          Z.VMMgr.GetVM('snapshot').AsyncGetHttpPortraitIdByAvatarInfo(cid, sd, function(c, id) rawset(_G, pk, tostring(id or 0)) end)
+        end, function(e) rawset(_G, pk, '0') end)()
+      end
+      rawset(_G, rk, 'OK\t' .. g .. '\t' .. (string.gsub(tostring(b.name), '[\t\n]', ' ')) .. '\t' ..
+        (string.gsub(tostring(img), '[\t\n]', '')) .. '\t' .. tostring(dtex) .. '\t' .. tostring(cust))
     end, function(e) rawset(_G, rk, 'ERR ' .. tostring(e)) end)()
   end)
   if not ok then rawset(_G, rk, 'ERR ' .. tostring(err)) end
