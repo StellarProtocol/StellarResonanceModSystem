@@ -92,6 +92,7 @@ internal sealed class PersonVisibilityService : IPersonVisibility
     /// become visible — off the hidden list, or onto the keep set in show-only mode — since the player picked them.</summary>
     internal void OnPosing(long uuid)
     {
+        if (SummonIds.IsSummon(new EntityId(uuid))) return;   // a summon is no entity: never listed, nothing to show
         if (_keep is not null)
         {
             if (!_keep.Add(uuid)) return;
