@@ -58,6 +58,7 @@ internal sealed partial class WindowBuilder
             Le = le, Parent = parent as RectTransform,
             MaxWidth = bubble.MaxWidth, PadX = padX * 2f,   // total horizontal padding (both sides)
             NoCap = _widthRowDepth > 0,                      // inside a min-width row: hug natural (see BuildRow)
+            Box = _liveBox,   // its own live box (null = none), set now: TagBubbleOwner below compares content against it
         };
         binding.Child = BuildOwnedChild(bubble.Child, go.transform, token, binding)!;
         if (binding.Child == null) binding.PendingHost = go.transform;   // sliced: the child is a later prebuild item

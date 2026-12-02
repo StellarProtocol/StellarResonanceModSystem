@@ -28,7 +28,7 @@ public sealed class PosingContractTests
     [Fact]
     public void Enum_names_are_stable()
     {
-        Assert.Equal(new[] { "Self", "Player", "Npc" }, Enum.GetNames(typeof(PersonKind)));
+        Assert.Equal(new[] { "Self", "Player", "Npc", "Summoned" }, Enum.GetNames(typeof(PersonKind)));   // Summoned: 2.38.0, appended
         Assert.Equal(new[] { "Default", "Lens", "Free" }, Enum.GetNames(typeof(LookMode)));
         Assert.Equal(new[] { "Head", "Eyes" }, Enum.GetNames(typeof(LookPart)));
         Assert.Equal(new[] { "Idle", "Loading", "Ready", "Failed", "Released", "Full" }, Enum.GetNames(typeof(PoseTargetState)));

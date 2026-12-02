@@ -28,6 +28,7 @@ internal sealed partial class PoseModelCalls
     private Type? _modelType;
     private object? _notifyNow;
     private object[]? _showAllArgs;
+    private object[]? _posArgs;
 
     public PoseModelCalls(IGameTypeRegistry types) => _types = types;
 
@@ -57,6 +58,20 @@ internal sealed partial class PoseModelCalls
         if (!Resolve()) return;
         _setPos!.Invoke(null, new[] { m, position, _notifyNow! });
         _setRot!.Invoke(null, new object[] { m, rotation });
+    }
+
+    /// <summary>Moves a posed copy / stand-in / summon (2.38.0 placement): <c>SetAttrGoPosition(m, pos, WriteNotify.Now)</c>,
+    /// the same write the NPC pre-create uses. Called only when the placement changed (a gizmo drag: once per moved
+    /// frame); the argument array is reused, so a write boxes only the vector. Main thread.</summary>
+    public void SetPosition(object m, Vector3 position)
+    {
+        if (!Resolve()) return;
+        var args = _posArgs ??= new object[3];
+        args[0] = m;
+        args[1] = position;
+        args[2] = _notifyNow!;
+        try { _setPos!.Invoke(null, args); }
+        finally { args[0] = null!; }   // never keep the model alive through the cached array
     }
 
     public void IkPhoto(object m) { if (Resolve()) _ikPhoto!.Invoke(null, new object[] { m, 1 }); }

@@ -13,6 +13,8 @@ internal enum PoseTouches
     Head = 4,
     Eyes = 8,
     Yaw = 16,
+    /// <summary>Moved off its anchor (<c>IPosePlacement.SetPlacement</c>, 2.38.0).</summary>
+    Place = 32,
 }
 
 /// <summary>What a person or a posed model is doing: the game's action id (<c>GetLuaAttrActionInfoActionId</c>) and how
@@ -27,8 +29,17 @@ internal readonly record struct PoseActionReading(int ActionId, float Moment)
     public bool IsPlaying => ActionId > 0;
 }
 
+/// <summary>The posed models by person (<c>IPosing.PosedModel</c>, 2.38.0). A base of <see cref="IPosingBackend"/>,
+/// which is at the interface-size budget (STELLAR0005).</summary>
+internal interface IPosedModelSource
+{
+    /// <summary>The model <paramref name="uuid"/> is seen as while posed — their photo copy or NPC stand-in (the game's
+    /// ZModel); null for the local player posed live (the copy of you once a placement made one), while an NPC model loads and once closed. No game read.</summary>
+    object? PosedModel(long uuid);
+}
+
 /// <summary>Game side of <c>IPosing</c> (recon docs/recon/photo-posing-recon.md, runs 4–5). Main thread.</summary>
-internal interface IPosingBackend
+internal interface IPosingBackend : IPosedModelSource
 {
     /// <summary>Self / player / NPC for a live entity; null when it is gone or is not a person.</summary>
     PersonKind? KindOf(long uuid);
@@ -79,7 +90,7 @@ internal interface IPoseBody
 }
 
 /// <summary>One opened person: the controls. Every call is a no-op once the model is gone. Main thread.</summary>
-internal interface IPoseModel : IPoseBody
+internal interface IPoseModel : IPoseBody, IPoseKeep
 {
     /// <summary>Plays an action without telling the server; false when the game's own check refuses it. The caller
     /// clears a held moment (<see cref="SetMoment"/> -1) first when the person was paused — the game's own
@@ -117,4 +128,31 @@ internal interface IPoseModel : IPoseBody
     /// <summary>Undoes <paramref name="touched"/> on a live model, or removes a copy / generated model and shows the real
     /// person again. Safe while an NPC model is still loading (it is removed when it arrives). Idempotent.</summary>
     void Close(PoseTouches touched);
+}
+
+/// <summary>What <see cref="IPoseKeep.Place"/> did.</summary>
+internal enum PlaceOutcome
+{
+    /// <summary>Placed (or nothing to move).</summary>
+    Applied,
+    /// <summary>The live local player was moved by making a copy of them: every control now drives that copy, which has
+    /// none of the pose yet — the caller replays its intent into the model.</summary>
+    Copied,
+    /// <summary>Not placed: the model is gone, or the copy of you could not be made.</summary>
+    Failed,
+}
+
+/// <summary>Keep-the-model operations (2.38.0: <c>IPosePlacement</c>). A base of <see cref="IPoseModel"/>, which is at the
+/// interface-size budget (STELLAR0005).</summary>
+internal interface IPoseKeep
+{
+    /// <summary>Moves the model to its anchor plus <paramref name="offset"/> (anchor = where it stood when first moved off
+    /// it; axes along the facing it had when opened). Writes only on a change. The live local player is never moved: a
+    /// non-zero offset makes a copy of them (<see cref="PlaceOutcome.Copied"/>; <paramref name="touched"/> is what to undo
+    /// on the real player first).</summary>
+    PlaceOutcome Place(PosePlacement offset, PoseTouches touched);
+
+    /// <summary>Undoes <paramref name="touched"/> (action, expression, look, facing, placement) and KEEPS the model — the
+    /// copy stays, the real person stays hidden. Safe on a gone model (no-op).</summary>
+    void ResetPose(PoseTouches touched);
 }

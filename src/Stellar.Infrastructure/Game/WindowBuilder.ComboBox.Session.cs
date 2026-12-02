@@ -157,6 +157,7 @@ internal sealed partial class WindowBuilder
             if (_hidePending) ShowPill();
             // Someone else closed our pop-up (another dropdown/combo opened, CloseOpenPopups on edit-exit): reset quietly.
             if (_open && _b._openDropdownLayer != Layer) ResetClosed();
+            if (_open && _pics.Count > 0) TickPictures();   // .ComboBox.RowExtras.cs — ≤ 10 Hz, only rows with a Picture
             if (focused != _ringFocused) SetRingFocused(focused);
             if (_open) TickOpen(focused);
             else TickClosed(focused);

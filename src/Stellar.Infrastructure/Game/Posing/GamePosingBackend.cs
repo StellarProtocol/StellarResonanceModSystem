@@ -51,9 +51,14 @@ internal sealed partial class GamePosingBackend : IPosingBackend
     /// <summary>Inside the settle window (no live read) — <c>IPosing.IsAvailable</c> is false meanwhile.</summary>
     public bool Settling => _settle.Settling;
 
+    /// <summary>The summons as posing targets (2.38.0; set by the host once the summon service exists).</summary>
+    internal ISummonPoseSource? Summons { get; set; }
+
     public PersonKind? KindOf(long uuid)
     {
-        if (_settle.Settling || _entities.EntityByUuid(uuid) is not { } entity) return null;
+        if (_settle.Settling) return null;
+        if (SummonIds.IsSummon(new EntityId(uuid))) return Summons?.PoseInfo(uuid) is null ? null : PersonKind.Summoned;
+        if (_entities.EntityByUuid(uuid) is not { } entity) return null;
         if (uuid == _entities.PlayerUuid()) return PersonKind.Self;
         return _entities.EntType(entity) switch
         {
@@ -92,6 +97,7 @@ internal sealed partial class GamePosingBackend : IPosingBackend
             {
                 PersonKind.Self => OpenSelf(out why),
                 PersonKind.Player => OpenCopy(uuid, out why),
+                PersonKind.Summoned => OpenSummon(uuid, out why),
                 _ => OpenNpc(uuid, ok => { OnNpcLoaded(uuid, ok, started); once.Report(ok); }, out why),
             };
         }
@@ -104,12 +110,12 @@ internal sealed partial class GamePosingBackend : IPosingBackend
         OnOpened(kind, uuid, started);
         if (kind != PersonKind.Npc) once.Report(true);   // NPCs report from their load / error callback
         var settled = new SettledPoseModel(model, _settle);
-        if (kind != PersonKind.Self) _posed[uuid] = settled;
+        _posed[uuid] = settled;   // you too (2.38.0): VisibleModel is the copy of you once a placement made one, else null
         return settled;
     }
 
-    /// <summary>The model <paramref name="uuid"/> is seen as while posed — their photo copy or NPC stand-in (null for the
-    /// local player, who is posed live; while an NPC model loads; once closed). No game read.</summary>
+    /// <summary>The model <paramref name="uuid"/> is seen as while posed — their photo copy, NPC stand-in or the copy of you (null for the
+    /// local player posed live; while an NPC model loads; once closed). No game read.</summary>
     public object? PosedModel(long uuid)
     {
         if (_posed.Count == 0 || !_posed.TryGetValue(uuid, out var m)) return null;
@@ -123,25 +129,42 @@ internal sealed partial class GamePosingBackend : IPosingBackend
         var entity = _entities.LocalEntity();
         if (entity is null || _entities.LiveModel(entity) is not { } model) return null;
         var gender = _calls.Lua.Gender(_entities.Uuid(entity), self: true);
-        var poser = new ModelPoser(_calls, new PoseSubject(_entities.LocalEntity, model, true, gender, _calls.Models.Yaw(model)));
-        return new SelfPoseModel(poser, _calls.Looks.Read(model), _calls.Warn);
+        var baseYaw = _calls.Models.Yaw(model);
+        var poser = new ModelPoser(_calls, new PoseSubject(_entities.LocalEntity, model, true, gender, baseYaw));
+        return new SelfPoseModel(poser, _calls.Looks.Read(model), _calls.Warn, () => MakeSelfCopy(gender, baseYaw));
     }
 
-    // The copy is made, read and wrapped first; hiding the real player is the last step that can throw, and a throw at
-    // any point after the copy exists shows the player again and removes the copy (the Open contract: on failure nothing
-    // is hidden).
     private IPoseModel? OpenCopy(long uuid, out string? why)
     {
         why = "the player left";
         if (_entities.EntityByUuid(uuid) is not { } entity) return null;
         var gender = _calls.Lua.Gender(uuid, self: false);
         why = "the game made no photo copy";
+        return MakeCopy(entity, () => _entities.EntityByUuid(uuid), gender, baseYaw: null);
+    }
+
+    // A copy of you (2.38.0 placement): the same photo copy as another player's (CloneModelForPhoto on YOUR entity — Motion
+    // Studio's "Add copy here", in-game proven), the real you hidden on this screen only (CameraFrameCtrl
+    // SetTargetEntityVisible: local render state, nothing sent). Facing base = your live pose's base, so the replayed yaw
+    // offset lands where it was. Null when you are not in the world or the game made no copy; throws after clean-up.
+    private IPoseModel? MakeSelfCopy(int gender, float baseYaw)
+    {
+        if (_settle.Settling || _entities.LocalEntity() is not { } me) return null;
+        var copy = MakeCopy(me, _entities.LocalEntity, gender, baseYaw);
+        if (copy is null) _log.Warning("[Posing] the game made no photo copy of you");
+        return copy;
+    }
+
+    // The copy is made, read and wrapped first; hiding the real player is the last step that can throw, and a throw at
+    // any point after the copy exists shows the player again and removes the copy (the Open contract: on failure nothing
+    // is hidden). baseYaw null = the copy's own facing.
+    private ClonePoseModel? MakeCopy(object entity, Func<object?> source, int gender, float? baseYaw)
+    {
         if (_copies.Make(entity, _entities.LiveModel(entity)) is not { } copy) return null;
         var hidden = false;
         try
         {
-            Func<object?> source = () => _entities.EntityByUuid(uuid);
-            var poser = new ModelPoser(_calls, new PoseSubject(source, copy, false, gender, _calls.Models.Yaw(copy)));
+            var poser = new ModelPoser(_calls, new PoseSubject(source, copy, false, gender, baseYaw ?? _calls.Models.Yaw(copy)));
             hidden = _calls.Spawn.SetVisible(entity, false);
             return new ClonePoseModel(_calls, poser, source, hidden, _log.Info);
         }
@@ -151,6 +174,15 @@ internal sealed partial class GamePosingBackend : IPosingBackend
             Undo(() => _calls.Actions.Recycle(copy), "removing the copy");
             throw;
         }
+    }
+
+    // A summon is posed on its own model (the summon service owns and recycles it): nothing is copied or hidden.
+    private IPoseModel? OpenSummon(long uuid, out string? why)
+    {
+        why = "the summon is not ready";
+        if (Summons?.PoseInfo(uuid) is not { } info || !_calls.Models.IsLive(info.Model)) return null;
+        var poser = new ModelPoser(_calls, new PoseSubject(() => null, info.Model, false, info.Gender, _calls.Models.Yaw(info.Model)));
+        return new SummonPoseModel(poser, _calls.Looks.Read(info.Model), _calls.Warn);
     }
 
     private IPoseModel? OpenNpc(long uuid, Action<bool> loaded, out string? why)

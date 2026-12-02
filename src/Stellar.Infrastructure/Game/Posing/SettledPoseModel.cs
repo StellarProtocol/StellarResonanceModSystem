@@ -36,6 +36,11 @@ internal sealed class SettledPoseModel : IPoseModel
     public void SetLook(LookPart part, LookMode mode, bool locked) => Usable?.SetLook(part, mode, locked);
     public void Aim(LookPart part, float x, float y) => Usable?.Aim(part, x, y);
     public void SetYaw(float offsetDegrees) => Usable?.SetYaw(offsetDegrees);
+    public PlaceOutcome Place(PosePlacement offset, PoseTouches touched) => Usable?.Place(offset, touched) ?? PlaceOutcome.Failed;
+
+    /// <summary>A pose reset that keeps the model is a control, not a release: it waits out the window like the others
+    /// (the target falls back to a full close while posing is unavailable).</summary>
+    public void ResetPose(PoseTouches touched) => Usable?.ResetPose(touched);
 
     /// <summary>Freezing waits out the window; unfreezing (a restore) always goes through.</summary>
     public void SetFrozen(bool frozen)

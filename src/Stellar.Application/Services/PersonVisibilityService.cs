@@ -21,6 +21,9 @@ internal sealed class PersonVisibilityService : IPersonVisibility
     private readonly Action<string> _warn;
     private readonly HashSet<long> _hidden = new();
     private HashSet<long>? _keep;
+    // 2.38.0: the real players hidden for HideReal summons (SummonService.HiddenUuids). Not part of Hidden / ShowOnly,
+    // not cleared by ResetAll (the summon service owns their lifetime) — only merged into the backend request.
+    private IReadOnlyCollection<long> _forced = Array.Empty<long>();
     // The read views: rebuilt on a change only, so a panel polling them allocates nothing.
     private EntityId[] _hiddenView = Array.Empty<EntityId>();
     private EntityId[]? _keepView;
@@ -89,6 +92,7 @@ internal sealed class PersonVisibilityService : IPersonVisibility
     /// become visible — off the hidden list, or onto the keep set in show-only mode — since the player picked them.</summary>
     internal void OnPosing(long uuid)
     {
+        if (SummonIds.IsSummon(new EntityId(uuid))) return;   // a summon is no entity: never listed, nothing to show
         if (_keep is not null)
         {
             if (!_keep.Add(uuid)) return;
@@ -102,9 +106,18 @@ internal sealed class PersonVisibilityService : IPersonVisibility
         Push();
     }
 
+    /// <summary>The real players summons hide (<c>SummonOptions.HideReal</c>, 2.38.0): hidden in either mode, re-hidden
+    /// when they walk in later (the backend's own newcomer handling). One backend request per change.</summary>
+    internal void SetSummonHidden(IReadOnlyCollection<long> uuids)
+    {
+        if (uuids.Count == 0 && _forced.Count == 0) return;
+        _forced = uuids;
+        Push();
+    }
+
     private void Push()
     {
-        try { _backend.Apply(new PersonHideRequest(_hidden, _keep)); }
+        try { _backend.Apply(new PersonHideRequest(_hidden, _keep, _forced)); }
         catch (Exception ex) { WarnOnce(ref _warnedApply, "applying the person hides threw: " + ex.Message); }
         try { _scene?.SetShowOnly(_keep is not null); }
         catch (Exception ex) { WarnOnce(ref _warnedApply, "switching the people layers threw: " + ex.Message); }

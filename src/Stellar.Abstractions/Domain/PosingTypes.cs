@@ -11,6 +11,10 @@ public enum PersonKind
     Player,
     /// <summary>An NPC, posed as a locally generated model; the real NPC is hidden and never changed. Nothing is sent.</summary>
     Npc,
+    /// <summary>A summoned player (<c>ISummons</c>, framework 2.38.0), posed directly on the summon's own model — no copy is
+    /// made and no photo-member slot is used. Never listed by <c>IPosing.NearbyPeople</c>: list them from
+    /// <c>ISummons.Summoned</c>.</summary>
+    Summoned,
 }
 
 /// <summary>A person near the local player who can be posed.</summary>
@@ -80,4 +84,18 @@ public enum PoseResult
     Unavailable,
     /// <summary>The photo-member limit is reached (see <see cref="PoseTargetState.Full"/>); nothing was made.</summary>
     Full,
+}
+
+/// <summary>Where a posed person stands relative to their anchor (<c>IPosePlacement.SetPlacement</c>, framework 2.38.0), in
+/// metres along the facing they had when first posed.</summary>
+/// <param name="Side">Metres to the right (negative = left).</param>
+/// <param name="Forward">Metres forward (negative = back).</param>
+/// <param name="Height">Metres up (negative = down).</param>
+public readonly record struct PosePlacement(float Side, float Forward, float Height)
+{
+    /// <summary>On the anchor.</summary>
+    public static readonly PosePlacement None = default;
+
+    /// <summary>True when on the anchor (all three 0).</summary>
+    public bool IsZero => Side == 0f && Forward == 0f && Height == 0f;
 }

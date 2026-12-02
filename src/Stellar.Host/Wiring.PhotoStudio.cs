@@ -43,7 +43,10 @@ public sealed partial class BootstrapPlugin
         var effects = new GameEffectVisibility(_gameTypeRegistry!, classifier.Classify, log);
         _characterHides = new GameCharacterHides(_gameTypeRegistry!, new GameEntityAccess(_gameTypeRegistry!),
             () => _partyService!.Members, log);
-        _visibilityBackend = new GameVisibilityBackend(_gameTypeRegistry!, OverlayRoots, log, effects, _characterHides);
+        // StellarHud (2.38.0) hides HUD-category windows one by one on the window renderer; read lazily (the renderer may be
+        // built after this) and with no renderer there is nothing to hide or restore.
+        _visibilityBackend = new GameVisibilityBackend(_gameTypeRegistry!, OverlayRoots, log, effects, _characterHides,
+            hidden => _windowRenderer is { } r ? r.SetSceneHudHidden(hidden) : !hidden);
         _sceneVisibility = new SceneVisibilityService(_visibilityBackend);
         _lookBackend = new ZRenderLookBackend(_gameTypeRegistry!, () => LocalPlayerFocus.Measure(_entityTransforms, _combatService), log);
         _renderLook = new RenderLookService(_lookBackend, m => log.Warning("[PhotoStudio] " + m));

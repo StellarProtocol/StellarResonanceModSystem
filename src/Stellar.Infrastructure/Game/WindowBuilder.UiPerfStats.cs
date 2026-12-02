@@ -16,6 +16,8 @@ internal enum UiCounter
     RowForceLatch,
     /// <summary>A window apply with a structural change (the whole window is marked for a layout rebuild).</summary>
     Structural,
+    /// <summary>A structural change inside a LiveBoxElement (only that box is marked for a layout rebuild).</summary>
+    BoxStructural,
 }
 
 /// <summary>
@@ -32,7 +34,7 @@ internal enum UiCounter
 /// </summary>
 internal static class UiPerfStats
 {
-    private static readonly string[] Names = { "ui:bubbleMeasure", "ui:rowMeasure", "ui:rowForceLatch", "ui:structural" };
+    private static readonly string[] Names = { "ui:bubbleMeasure", "ui:rowMeasure", "ui:rowForceLatch", "ui:structural", "ui:boxStructural" };
     private const double SummaryEverySec = 10.0;
     private static readonly long[] _totals = new long[Names.Length];
     private static long _windowStart;

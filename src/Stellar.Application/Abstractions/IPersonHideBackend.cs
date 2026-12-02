@@ -16,13 +16,20 @@ internal sealed class PersonHideRequest
 
     private readonly HashSet<long> _hidden;
     private readonly HashSet<long>? _keep;
+    private readonly HashSet<long>? _forced;
 
     /// <param name="hidden">The listed people (copied).</param>
     /// <param name="keep">The people kept visible in show-only mode (copied); null = the mode is off.</param>
-    public PersonHideRequest(IEnumerable<long> hidden, IEnumerable<long>? keep)
+    /// <param name="forced">People hidden in EITHER mode, even when kept (copied; 2.38.0: the real players of
+    /// <c>SummonOptions.HideReal</c> summons). They join <see cref="Listed"/>, so the hide-list pass reaches them too.</param>
+    public PersonHideRequest(IEnumerable<long> hidden, IEnumerable<long>? keep, IEnumerable<long>? forced = null)
     {
         _hidden = new HashSet<long>(hidden);
         _keep = keep is null ? null : new HashSet<long>(keep);
+        if (forced is null) return;
+        _forced = new HashSet<long>(forced);
+        if (_forced.Count == 0) _forced = null;
+        else _hidden.UnionWith(_forced);
     }
 
     /// <summary>Show-only mode: everyone not kept is hidden.</summary>
@@ -31,11 +38,13 @@ internal sealed class PersonHideRequest
     /// <summary>True when this request can hide anyone at all.</summary>
     public bool Active => _keep is not null || _hidden.Count > 0;
 
-    /// <summary>The listed people (the hide-mode list; kept but unused while <see cref="ShowOnly"/>).</summary>
+    /// <summary>The listed people (the hide-mode list, forced people included; kept but unused while
+    /// <see cref="ShowOnly"/>).</summary>
     public IReadOnlyCollection<long> Listed => _hidden;
 
     /// <summary>True when the person <paramref name="uuid"/> is hidden by this request.</summary>
-    public bool Hides(long uuid) => _keep is not null ? !_keep.Contains(uuid) : _hidden.Contains(uuid);
+    public bool Hides(long uuid) =>
+        _forced is not null && _forced.Contains(uuid) || (_keep is not null ? !_keep.Contains(uuid) : _hidden.Contains(uuid));
 }
 
 /// <summary>The game side of <c>IPersonVisibility</c>: per-entity hides on the same private visibility source as the

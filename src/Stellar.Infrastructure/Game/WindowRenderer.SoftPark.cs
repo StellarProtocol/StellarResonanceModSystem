@@ -53,6 +53,9 @@ internal sealed partial class WindowRenderer : IWindowParkedRefresh
     {
         if (t.OwnCanvas != null && t.OwnCanvas.enabled != on) t.OwnCanvas.enabled = on;
         if (t.OwnRaycaster != null && t.OwnRaycaster.enabled != on) t.OwnRaycaster.enabled = on;
+        // LiveBoxElement canvases nested under the window's own: switched with it rather than relying on how a disabled
+        // parent canvas treats an enabled child canvas (none exist inside a KeepAlive branch — WindowBuilder.LiveBox.cs).
+        t.SetLiveBoxCanvases(on);
         for (var i = 0; i < t.KeepAlives.Count; i++)
         {
             var h = t.KeepAlives[i];

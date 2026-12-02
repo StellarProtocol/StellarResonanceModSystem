@@ -34,14 +34,18 @@ internal sealed partial class WindowBuilder
     }
 
     // Tag every binding added since `m` that has no owner yet (a nested bubble already claimed its own) with `owner`.
+    // Content of a LiveBoxElement nested inside the bubble is skipped (Claims): the box's size is fixed, so nothing in it
+    // can change the bubble's width (LiveBoxRules.BubbleMayClaim).
     private static void TagBubbleOwner(WindowToken t, BindingMarks m, BubbleBinding owner)
     {
-        for (var i = m.Texts; i < t.Texts.Count; i++) t.Texts[i].Owner ??= owner;
-        for (var i = m.Styled; i < t.StyledTexts.Count; i++) t.StyledTexts[i].Owner ??= owner;
-        for (var i = m.Buttons; i < t.Buttons.Count; i++) t.Buttons[i].Owner ??= owner;
-        for (var i = m.Conds; i < t.Conds.Count; i++) t.Conds[i].Owner ??= owner;
-        for (var i = m.Lists; i < t.Lists.Count; i++) t.Lists[i].Owner ??= owner;
-        for (var i = m.GameTextures; i < t.GameTextures.Count; i++) t.GameTextures[i].Owner ??= owner;
-        for (var i = m.Bubbles; i < t.Bubbles.Count; i++) if (t.Bubbles[i] != owner) t.Bubbles[i].Owner ??= owner;
+        for (var i = m.Texts; i < t.Texts.Count; i++) if (Claims(t.Texts[i], owner)) t.Texts[i].Owner ??= owner;
+        for (var i = m.Styled; i < t.StyledTexts.Count; i++) if (Claims(t.StyledTexts[i], owner)) t.StyledTexts[i].Owner ??= owner;
+        for (var i = m.Buttons; i < t.Buttons.Count; i++) if (Claims(t.Buttons[i], owner)) t.Buttons[i].Owner ??= owner;
+        for (var i = m.Conds; i < t.Conds.Count; i++) if (Claims(t.Conds[i], owner)) t.Conds[i].Owner ??= owner;
+        for (var i = m.Lists; i < t.Lists.Count; i++) if (Claims(t.Lists[i], owner)) t.Lists[i].Owner ??= owner;
+        for (var i = m.GameTextures; i < t.GameTextures.Count; i++) if (Claims(t.GameTextures[i], owner)) t.GameTextures[i].Owner ??= owner;
+        for (var i = m.Bubbles; i < t.Bubbles.Count; i++) if (t.Bubbles[i] != owner && Claims(t.Bubbles[i], owner)) t.Bubbles[i].Owner ??= owner;
     }
+
+    private static bool Claims(GatedBinding b, BubbleBinding owner) => LiveBoxRules.BubbleMayClaim(b.Box, owner.Box);
 }

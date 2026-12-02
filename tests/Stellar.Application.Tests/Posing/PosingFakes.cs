@@ -32,6 +32,19 @@ internal sealed class FakePoseModel : IPoseModel
     public void Aim(LookPart part, float x, float y) => Calls.Add($"aim {part} {N(x)},{N(y)}");
     public void SetYaw(float offsetDegrees) => Calls.Add($"yaw {offsetDegrees.ToString("0", CultureInfo.InvariantCulture)}");
     public void Close(PoseTouches touched) { Calls.Add($"close {touched}"); Closed = touched; CloseCount++; }
+    /// <summary>You live: the first non-zero placement makes a copy (<see cref="PlaceOutcome.Copied"/>) unless <see cref="FailCopy"/>.</summary>
+    public bool SelfLive, FailCopy, Copied;
+    public PoseTouches? KeptReset;
+    public PlaceOutcome Place(PosePlacement offset, PoseTouches touched)
+    {
+        Calls.Add($"place {N(offset.Side)},{N(offset.Forward)},{N(offset.Height)}");
+        if (!SelfLive || Copied || offset.IsZero) return PlaceOutcome.Applied;
+        if (FailCopy) return PlaceOutcome.Failed;
+        Copied = true;
+        Calls.Add($"copy undo {touched}");
+        return PlaceOutcome.Copied;
+    }
+    public void ResetPose(PoseTouches touched) { Calls.Add($"reset pose {touched}"); KeptReset = touched; }
 }
 
 internal sealed class FakePosingBackend : IPosingBackend
@@ -45,6 +58,7 @@ internal sealed class FakePosingBackend : IPosingBackend
     public readonly List<Action<bool>> PendingLoads = new();
     public List<ExpressionInfo> ExpressionList = new() { new(1003, "Angry", 303, 403), new(1015, "Startled", 315, 415) };
     public bool AsyncNpc = true, FailOpen, RefuseActions, RefuseOpen;
+    public bool FailSelfCopy;
     public bool ThrowOnReadExpressions, ThrowOnMemberLimit;
     public int ExpressionReads, Limit = 30, LimitReads;
     /// <summary>What each live person is doing (their own model); absent = idle.</summary>
@@ -54,6 +68,10 @@ internal sealed class FakePosingBackend : IPosingBackend
     /// <summary>The scene-change settle window (posing unavailable while true).</summary>
     public bool Settling { get; set; }
     public event Action<long>? PersonRemoved;
+
+    /// <summary>What <c>PosedModel</c> answers per person (the backend's copy / stand-in map); absent = null.</summary>
+    public readonly Dictionary<long, object> Posed = new();
+    public object? PosedModel(long uuid) => Posed.TryGetValue(uuid, out var m) ? m : null;
 
     public PoseActionReading ReadAction(long uuid)
     {
@@ -87,7 +105,7 @@ internal sealed class FakePosingBackend : IPosingBackend
     public IPoseModel Open(long uuid, PersonKind kind, Action<bool> loaded)
     {
         if (RefuseOpen) { loaded(false); return DeadPoseModel.Instance; }   // e.g. the scene-change settle window
-        var m = new FakePoseModel { Refuse = RefuseActions };
+        var m = new FakePoseModel { Refuse = RefuseActions, SelfLive = kind == PersonKind.Self, FailCopy = FailSelfCopy };
         Opened.Add((uuid, kind, m));
         if (kind == PersonKind.Npc && AsyncNpc) PendingLoads.Add(loaded);
         else loaded(!FailOpen);

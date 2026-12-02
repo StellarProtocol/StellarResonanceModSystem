@@ -63,6 +63,7 @@ public sealed partial class BootstrapPlugin
         WirePosing(log, entities, camera.MainCamera);   // Wiring.Posing.cs — needs the freeze + the client state
         WireLights(log, entities);                      // Wiring.Lights.cs — needs posing (visible models, availability)
         WirePeople(log);                                // Wiring.People.cs — needs posing (a posed person is shown)
+        WireSummons(log, entities);                     // Wiring.Summons.cs — needs posing + the person hides
         _freeCamReleaser = new FreeCameraReleaser(_cameraOverride, _posing!, _sceneFreeze, _inputShield, warn, _lights);
         _sceneLeave = new SceneLeavePrefix(log);
         WireFreeCameraReleases();
@@ -153,6 +154,7 @@ public sealed partial class BootstrapPlugin
     private void ReleaseFreeCamera(CameraReleaseReason reason)
     {
         _freeCamReleaser?.Release(reason);
+        EndSummons(reason);   // Wiring.Summons.cs — after posing reset its people (a posed summon is reset first)
         ResetPeople();   // Wiring.People.cs — the per-person hides end with the scene, like posing
     }
 
@@ -171,11 +173,13 @@ public sealed partial class BootstrapPlugin
     }
 
     private FreeCameraServiceSet FreeCameraSet() =>
-        new(_cameraOverride!, _inputShield!, _sceneFreeze!, _emotes!, _combatState!, _entityPicker!, _posing!, _lights!, _personVisibility);
+        new(_cameraOverride!, _inputShield!, _sceneFreeze!, _emotes!, _combatState!, _entityPicker!, _posing!, _lights!, _personVisibility,
+            _summons);
 
     private void DisposeFreeCamera()
     {
         ReleaseFreeCamera(CameraReleaseReason.PluginUnloaded);
+        DisposeSummons();
         _clockPause?.Dispose();   // never leave the game paused, whatever the release above did
         if (_clockPause is { } clock && _onClockChanged is { } changed) clock.Changed -= changed;   // perf minor: unsubscribe
         if (_framework is { } fw && _emoteRefreshTick is { } tick) fw.Update -= tick;

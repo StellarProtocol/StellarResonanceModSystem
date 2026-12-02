@@ -161,6 +161,15 @@ internal sealed class PosingService : IPosing
         return _targets.Count > 0 && _targets.TryGetValue(person.Value, out var t) && t.TryGetVisiblePosition(out position);
     }
 
+    // Only a selected person (like TryGetVisiblePosition): the backend's own map answers for every posed copy, but a
+    // person nobody selected has no copy, and the dictionary probe keeps the no-target case to one Count read.
+    public object? PosedModel(EntityId person)
+    {
+        if (_targets.Count == 0 || !IsAvailable || !_targets.ContainsKey(person.Value)) return null;
+        try { return Backend.PosedModel(person.Value); }
+        catch { return null; }   // a plugin-facing read: a failure reads as "no model", never a warning per call
+    }
+
     public bool TryGetCurrentAction(EntityId person, out int actionId, out float moment)
     {
         var r = PoseActionReading.None;
@@ -190,15 +199,27 @@ internal sealed class PosingService : IPosing
         RaiseChanged();
     }
 
-    /// <summary>The game's own cap (camera_member_vm AddMemberToList / UpdateMemberListData): the member list holds you
-    /// plus at most limit − 1 other players; NPC partners have their own list of limit. You are always posable.</summary>
-    internal bool HasRoomFor(PoseTarget target)
+    /// <summary>Undoes <paramref name="target"/>'s pose and keeps its copy / stand-in / summon (2.38.0
+    /// <c>IPosePlacement.ResetPose</c>; the full reset where there is no finished copy to keep).</summary>
+    internal void ResetTargetPose(PoseTarget target)
     {
-        if (target.Kind == PersonKind.Self) return true;
-        var cap = target.Kind == PersonKind.Player ? MemberLimit - 1 : MemberLimit;
+        if (!_targets.TryGetValue(target.Uuid, out var known) || !ReferenceEquals(known, target)) return;
+        target.KeepModelReset();
+        RaiseChanged();
+    }
+
+    /// <summary>The game's own cap (camera_member_vm AddMemberToList / UpdateMemberListData): the member list holds you
+    /// plus at most limit − 1 other players; NPC partners have their own list of limit. You posed live are always
+    /// posable; a copy of you (<paramref name="selfCopy"/>, 2.38.0 placement) takes a player slot like another player's
+    /// copy (conservative: it is one more <c>CloneModelForPhoto</c> model).</summary>
+    internal bool HasRoomFor(PoseTarget target, bool selfCopy = false)
+    {
+        var slot = selfCopy ? PersonKind.Player : target.Kind;
+        if (slot is PersonKind.Self or PersonKind.Summoned) return true;   // a summon is posed on its own model: no copy
+        var cap = slot == PersonKind.Player ? MemberLimit - 1 : MemberLimit;
         var used = 0;
         foreach (var t in _targets.Values)
-            if (!ReferenceEquals(t, target) && t.Kind == target.Kind && t.HoldsModel) used++;
+            if (!ReferenceEquals(t, target) && t.CopySlot == slot) used++;
         return used < cap;
     }
 
@@ -236,6 +257,10 @@ internal sealed class PosingService : IPosing
         }
         RaiseChanged();
     }
+
+    /// <summary>A summon is about to be released (<c>SummonService.Releasing</c>, 2.38.0): its target is reset while the
+    /// summon's model still lives, then released like a person who left.</summary>
+    internal void ReleasePerson(long uuid) => OnPersonRemoved(uuid);
 
     // Runs on EVERY entity removal (the RemoveEntity prefix): nothing selected = return at once.
     private void OnPersonRemoved(long uuid)

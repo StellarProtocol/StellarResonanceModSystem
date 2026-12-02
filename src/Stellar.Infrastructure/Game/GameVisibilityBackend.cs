@@ -40,14 +40,19 @@ internal sealed partial class GameVisibilityBackend : IVisibilityBackend
     // are all held — see GameVisibilityBackend.Entities.cs).
     private VisibilityLayers _lastRequested;
 
+    // StellarHud (2.38.0): the window renderer's per-window HUD-category hide (WindowRenderer.SceneHud.cs). Returns
+    // whether the request is in force; null = no window renderer → the layer is unavailable.
+    private readonly Func<bool, bool>? _setStellarHudHidden;
+
     public GameVisibilityBackend(IGameTypeRegistry types, Func<IReadOnlyList<GameObject>> overlayRoots, IPluginLog log,
-        GameEffectVisibility? effects = null, GameCharacterHides? characters = null)
+        GameEffectVisibility? effects = null, GameCharacterHides? characters = null, Func<bool, bool>? setStellarHudHidden = null)
     {
         _types = types;
         _overlayRoots = overlayRoots;
         _log = log;
         _effects = effects;
         _characters = characters;
+        _setStellarHudHidden = setStellarHudHidden;
     }
 
     /// <summary>M2: true when a restore is still owed. Effects report their own pending release (the manager/listing
@@ -66,6 +71,7 @@ internal sealed partial class GameVisibilityBackend : IVisibilityBackend
         _lastRequested = requested;
         Step(VisibilityLayers.GameHud, requested, SetGameHudHidden, force: false);
         Step(VisibilityLayers.StellarOverlay, requested, SetOverlayHidden, force: false);
+        Step(VisibilityLayers.StellarHud, requested, SetStellarHudHidden, force: false);
         Step(VisibilityLayers.Nameplates, requested, SetNameplatesHidden, force: false);
         StepEntities(requested);
         _characters?.Apply(requested);
@@ -85,6 +91,7 @@ internal sealed partial class GameVisibilityBackend : IVisibilityBackend
         _lastRequested = requested;
         Step(VisibilityLayers.GameHud, requested, SetGameHudHidden, force: true);
         Step(VisibilityLayers.StellarOverlay, requested, SetOverlayHidden, force: true);
+        Step(VisibilityLayers.StellarHud, requested, SetStellarHudHidden, force: true);
         Step(VisibilityLayers.Nameplates, requested, SetNameplatesHidden, force: true);
         StepEntities(requested);
         ReassertEntityFlags(requested);
@@ -146,6 +153,12 @@ internal sealed partial class GameVisibilityBackend : IVisibilityBackend
         }
         return any;
     }
+
+    /// <summary>StellarHud (2.38.0): only the HUD-category windows, each hidden on its own root by the window renderer
+    /// (the canvases stay on, so Tools/Debug windows keep drawing). Independent of <see cref="SetOverlayHidden"/>: that
+    /// one switches whole canvases, this one per-window CanvasGroups, so holding both, or releasing either first, never
+    /// lets one undo the other. A release with no renderer has nothing to restore (ok).</summary>
+    private bool SetStellarHudHidden(bool hidden) => _setStellarHudHidden is { } set ? set(hidden) : !hidden;
 
     private void WarnOnce(string key, string message)
     {

@@ -114,10 +114,12 @@ internal sealed class AliveGate
 }
 
 /// <summary>Base of every per-apply binding: the KeepAlive gate it was built under (null = not in a KeepAlive branch,
-/// always applied).</summary>
+/// always applied) and the innermost LiveBoxElement it was built in (null = none; its structural changes re-lay-out only
+/// that box — LiveBoxRules.Route).</summary>
 internal abstract class GatedBinding
 {
     public AliveGate? Alive;
+    public LiveBoxGate? Box;
 
     /// <summary>Apply this binding now? (null-safe for the interface-typed variable-list bindings).</summary>
     public static bool Runs(GatedBinding? b) => b?.Alive == null || b.Alive.Live;

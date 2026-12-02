@@ -49,6 +49,26 @@ internal sealed class NpcPoseModel : IPoseModel, IVisibleModel
     public object? VisibleModel => _p is { Live: true } p ? p.Model : null;
     public void SetFrozen(bool frozen) => _p?.SetFrozen(frozen);
 
+    public PlaceOutcome Place(PosePlacement offset, PoseTouches touched)
+    {
+        if (_p is not { Live: true } p) return PlaceOutcome.Failed;
+        p.Place(offset);
+        return PlaceOutcome.Applied;
+    }
+
+    /// <summary>The keep-the-stand-in reset (2.38.0): the stand-in stays, the real NPC stays hidden; look = the Default
+    /// recipe (no pre-pose snapshot).</summary>
+    public void ResetPose(PoseTouches touched)
+    {
+        if (_p is { Live: true } p) p.Undo(touched, () => p.ResetLook(touched), Step);
+    }
+
+    private void Step(string what, Action step)
+    {
+        try { step(); }
+        catch (Exception ex) { _c.Warn($"posing: resetting the NPC stand-in's {what} failed: {(ex.InnerException ?? ex).Message}"); }
+    }
+
     /// <summary>Idempotent; safe while loading (also releases the pending load's callbacks).</summary>
     public void Close(PoseTouches touched)
     {

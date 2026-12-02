@@ -65,6 +65,9 @@ public interface IPluginServices
     /// <summary>Hide specific people on this screen only, or show only the people you choose; cleared when the scene ends,
     /// like posing. See <see cref="IPersonVisibility"/>. Since framework 2.37.0.</summary>
     IPersonVisibility PersonVisibility { get; }
+    /// <summary>Summon a player who is not nearby: search by name or UID, then make a local model of them that posing can
+    /// pose. See <see cref="ISummons"/>. Since framework 2.38.0.</summary>
+    ISummons Summons { get; }
     /// <summary>The in-game player exchange/marketplace: query listings/care-list/notice items and
     /// buy through the game's own trade system. (Named <c>Market</c> because <see cref="Exchange"/>
     /// is the inter-plugin channel.)</summary>

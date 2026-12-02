@@ -250,4 +250,51 @@ public sealed class SceneVisibilityServiceTests
         c.Dispose();
         Assert.Equal(VisibilityLayers.None, b.Calls[^1]);
     }
+
+    // StellarHud (2.38.0): its own bit, composed like every other layer and independent of StellarOverlay — holding both,
+    // then releasing either, keeps the other in the request.
+    [Fact]
+    public void StellarHud_and_StellarOverlay_compose_and_release_independently()
+    {
+        var b = new FakeBackend();
+        var s = new SceneVisibilityService(b);
+        var hud = s.Hide(VisibilityLayers.StellarHud);
+        var hud2 = s.Hide(VisibilityLayers.StellarHud);
+        var overlay = s.Hide(VisibilityLayers.StellarOverlay);
+        Assert.Equal(VisibilityLayers.StellarHud | VisibilityLayers.StellarOverlay, s.Hidden);
+        overlay.Dispose();
+        Assert.Equal(VisibilityLayers.StellarHud, b.Calls[^1]);
+        hud.Dispose();
+        Assert.Equal(VisibilityLayers.StellarHud, s.Hidden);   // hide wins while any token holds it
+        overlay = s.Hide(VisibilityLayers.StellarOverlay);
+        hud2.Dispose();
+        Assert.Equal(VisibilityLayers.StellarOverlay, b.Calls[^1]);
+        overlay.Dispose();
+        Assert.Equal(VisibilityLayers.None, s.Hidden);
+    }
+
+    // A layer the backend can't do is passed through but never reported — what a pre-2.38 framework does with the
+    // StellarHud bit (no throw, no warning), so plugins may pass it unconditionally.
+    [Fact]
+    public void Unknown_layer_bit_is_requested_but_never_reported_hidden()
+    {
+        var unknown = (VisibilityLayers)(1 << 30);
+        var b = new FakeBackend { Unsupported = unknown };
+        var s = new SceneVisibilityService(b);
+        var t = s.Hide(unknown | VisibilityLayers.Nameplates);
+        Assert.Equal(unknown | VisibilityLayers.Nameplates, b.Calls[^1]);
+        Assert.Equal(VisibilityLayers.Nameplates, s.Hidden);
+        t.Dispose();
+        Assert.Equal(VisibilityLayers.None, b.Calls[^1]);
+    }
+
+    [Fact]
+    public void StellarHud_is_not_a_people_layer_so_show_only_keeps_it()
+    {
+        var b = new FakeBackend();
+        var s = new SceneVisibilityService(b);
+        using var t = s.Hide(VisibilityLayers.StellarHud | VisibilityLayers.OtherPlayers);
+        s.SetShowOnly(true);
+        Assert.Equal(VisibilityLayers.StellarHud, b.Calls[^1]);
+    }
 }

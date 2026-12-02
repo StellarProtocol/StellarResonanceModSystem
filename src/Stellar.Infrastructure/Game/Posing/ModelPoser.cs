@@ -1,6 +1,8 @@
+using System;
 using Stellar.Abstractions.Domain;
 using Stellar.Application.Abstractions;
 using Stellar.Application.Services;
+using UnityEngine;
 namespace Stellar.Infrastructure.Game.Posing;
 
 /// <summary>Action, moment, expression, look and facing on ONE model (recon § 1 table): the local player through the
@@ -13,6 +15,8 @@ internal sealed class ModelPoser
     private int _actionId;
     private bool _adopted;   // _actionId is the model's own running action (held, never played by us)
     private float? _priorSpeed;
+    private Vector3? _anchor;      // where the model stood when it first left its anchor; null while on it
+    private PosePlacement _placed;  // the last placement written
 
     public ModelPoser(PoseCalls calls, PoseSubject subject)
     {
@@ -125,6 +129,51 @@ internal sealed class ModelPoser
         else { _c.Actions.PersistModel(_s.Model, -1f); if (!_adopted) _c.Actions.ResetModel(_s.Model); }
         _actionId = 0;
         _adopted = false;
+    }
+
+    /// <summary>Moves a copy / stand-in / summon to its anchor + <paramref name="offset"/> (2.38.0), axes along the facing it
+    /// had when opened (<see cref="PoseSubject.BaseYaw"/>; <see cref="SetYaw"/> turns the model, not the axes). The anchor
+    /// is read from the model the first time it leaves it, and forgotten once it is back on it, so a move made by its
+    /// owner meanwhile (a summon's <c>MoveTo</c>) becomes the next anchor. Writes only on a change. The live player is never
+    /// moved here (a copy of you is its own poser).</summary>
+    public void Place(PosePlacement offset)
+    {
+        if (_s.Self || !Live || offset == _placed) return;
+        if (_anchor is null)
+        {
+            if (offset.IsZero) { _placed = offset; return; }   // already on the anchor
+            if (_c.Models.Position(_s.Model) is not Vector3 at) return;   // cold read, once per move off the anchor
+            _anchor = at;
+        }
+        var a = _anchor.Value;
+        var (dx, dz) = PoseMath.PlaceOffset(_s.BaseYaw, offset.Side, offset.Forward);
+        _c.Models.SetPosition(_s.Model, new Vector3(a.x + dx, a.y + offset.Height, a.z + dz));
+        _placed = offset;
+        if (offset.IsZero) _anchor = null;
+    }
+
+    /// <summary>Back on the anchor (a reset).</summary>
+    public void ResetPlace() => Place(PosePlacement.None);
+
+    /// <summary>The photo panel's Default look recipe on the touched parts — the look reset for a copy / stand-in, which
+    /// has no pre-pose snapshot of its own (you and a summon restore theirs).</summary>
+    public void ResetLook(PoseTouches touched)
+    {
+        if ((touched & PoseTouches.Head) != 0) SetLook(LookPart.Head, LookMode.Default, false);
+        if ((touched & PoseTouches.Eyes) != 0) SetLook(LookPart.Eyes, LookMode.Default, false);
+    }
+
+    /// <summary>Undoes <paramref name="touched"/> on this model and keeps it, each step isolated through
+    /// <paramref name="step"/> so one failing never skips the rest: action (<see cref="ResetAction"/>), expression, look
+    /// (<paramref name="restoreLook"/>), facing, placement. Shared by every keep-the-model reset and by the closes of
+    /// you and a summon (which keep their model too).</summary>
+    public void Undo(PoseTouches touched, Action restoreLook, Action<string, Action> step)
+    {
+        if ((touched & PoseTouches.Action) != 0) step("pose", ResetAction);
+        if ((touched & PoseTouches.Expression) != 0) step("expression", ClearFace);
+        if ((touched & (PoseTouches.Head | PoseTouches.Eyes)) != 0) step("look", restoreLook);
+        if ((touched & PoseTouches.Yaw) != 0) step("facing", () => SetYaw(0f));
+        if ((touched & PoseTouches.Place) != 0) step("place", ResetPlace);
     }
 
     /// <summary>Where a copy / generated model stands (the orbit centre, every frame); null for the live player.</summary>
