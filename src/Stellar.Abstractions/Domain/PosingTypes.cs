@@ -85,3 +85,17 @@ public enum PoseResult
     /// <summary>The photo-member limit is reached (see <see cref="PoseTargetState.Full"/>); nothing was made.</summary>
     Full,
 }
+
+/// <summary>Where a posed person stands relative to their anchor (<c>IPosePlacement.SetPlacement</c>, framework 2.38.0), in
+/// metres along the facing they had when first posed.</summary>
+/// <param name="Side">Metres to the right (negative = left).</param>
+/// <param name="Forward">Metres forward (negative = back).</param>
+/// <param name="Height">Metres up (negative = down).</param>
+public readonly record struct PosePlacement(float Side, float Forward, float Height)
+{
+    /// <summary>On the anchor.</summary>
+    public static readonly PosePlacement None = default;
+
+    /// <summary>True when on the anchor (all three 0).</summary>
+    public bool IsZero => Side == 0f && Forward == 0f && Height == 0f;
+}

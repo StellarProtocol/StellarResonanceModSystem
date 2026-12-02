@@ -39,7 +39,8 @@ public interface IPosing : IPosedModels
     IPoseTarget? Select(EntityId person);
 
     /// <summary>Where the visible copy or stand-in of <paramref name="person"/> stands — what a camera orbiting them should
-    /// centre on while the real person is hidden (and may walk away). False for the local player (posed live), for a
+    /// centre on while the real person is hidden (and may walk away). False for the local player posed live (true once a
+    /// placement made a copy of you, <see cref="IPosePlacement.SetPlacement"/>), for a
     /// person not posed yet or still loading, and once released. No allocation: safe to call every frame.</summary>
     /// <param name="person">The entity selected for posing.</param>
     /// <param name="position">The posed model's world position.</param>
@@ -66,7 +67,7 @@ public interface IPosing : IPosedModels
 }
 
 /// <summary>One person being posed. Calls on a <see cref="PoseTargetState.Released"/> target do nothing.</summary>
-public interface IPoseTarget
+public interface IPoseTarget : IPosePlacement
 {
     /// <summary>Where this target stands.</summary>
     PoseTargetState State { get; }
@@ -109,7 +110,8 @@ public interface IPoseTarget
     /// <summary>Degrees (−180…180) turned from the facing the person had when first posed.</summary>
     float Yaw { get; set; }
 
-    /// <summary>Returns this person to normal now (removes their copy or model and shows the real person); the target
-    /// stays selected and the next control starts fresh.</summary>
+    /// <summary>Returns this person to normal now (removes their copy or model — the copy of you too — and shows the real
+    /// person); the target stays selected and the next control starts fresh. To undo only the pose and keep the copy, use
+    /// <see cref="IPosePlacement.ResetPose"/>.</summary>
     void Reset();
 }

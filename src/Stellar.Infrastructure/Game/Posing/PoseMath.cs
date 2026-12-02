@@ -27,6 +27,17 @@ internal static class PoseMath
     /// <summary>The model's own readback (<c>GetLuaAttrActionInfoTotalTime</c>) when set, else the action table's length.</summary>
     public static float Total(float readback, float table) => readback > MinTotal ? readback : table;
 
+    /// <summary>World X / Z of a placement's side + forward metres along a facing of <paramref name="yawDegrees"/> (Unity:
+    /// forward of <c>Quaternion.Euler(0, θ, 0)</c> = (sin θ, 0, cos θ), right = (cos θ, 0, −sin θ) — Motion Studio's Place
+    /// math, ECS-Animation-Rukhanka.md "Place mode").</summary>
+    public static (float X, float Z) PlaceOffset(float yawDegrees, float side, float forward)
+    {
+        var rad = yawDegrees * (MathF.PI / 180f);
+        var sin = MathF.Sin(rad);   // net6: no MathF.SinCos
+        var cos = MathF.Cos(rad);
+        return (side * cos + forward * sin, -side * sin + forward * cos);
+    }
+
     /// <summary><c>FaceDataId[2]</c> for a female model (gender 2), else <c>[1]</c> (recon: a wrong pick renders, silently).</summary>
     public static int FaceId(ExpressionInfo e, int gender) => gender == 2 ? e.FemaleFaceId : e.MaleFaceId;
 }

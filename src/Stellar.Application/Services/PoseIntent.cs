@@ -3,7 +3,7 @@ using Stellar.Application.Abstractions;
 namespace Stellar.Application.Services;
 
 /// <summary>What a plugin asked for on one person — replayed in one go when an NPC model finishes loading, and the
-/// record of what a reset must undo (<see cref="Touched"/>). Main thread.</summary>
+/// record of what a reset must undo (<see cref="Touched"/>). Placement (2.38.0) replays after the facing. Main thread.</summary>
 internal sealed class PoseIntent
 {
     private float _headX, _headY, _eyesX, _eyesY;
@@ -21,6 +21,7 @@ internal sealed class PoseIntent
     public bool HeadLocked { get; private set; }
     public bool EyesLocked { get; private set; }
     public float Yaw { get; private set; }
+    public PosePlacement Placement { get; private set; }
     public PoseTouches Touched { get; private set; }
 
     /// <summary>An action is held at a point (not playing).</summary>
@@ -79,6 +80,13 @@ internal sealed class PoseIntent
         Touched |= PoseTouches.Yaw;
     }
 
+    /// <summary>A placement off the anchor (2.38.0). Back on the anchor still counts as touched: a reset or replay writes it.</summary>
+    public void SetPlacement(PosePlacement placement)
+    {
+        Placement = placement;
+        Touched |= PoseTouches.Place;
+    }
+
     public LookMode ModeOf(LookPart part) => part == LookPart.Head ? Head : Eyes;
     public float AimX(LookPart part) => part == LookPart.Head ? _headX : _eyesX;
     public float AimY(LookPart part) => part == LookPart.Head ? _headY : _eyesY;
@@ -94,6 +102,7 @@ internal sealed class PoseIntent
         HeadLocked = EyesLocked = false;
         _headX = _headY = _eyesX = _eyesY = 0f;
         Yaw = 0f;
+        Placement = PosePlacement.None;
         Touched = PoseTouches.None;
     }
 
@@ -111,6 +120,7 @@ internal sealed class PoseIntent
         if ((Touched & PoseTouches.Head) != 0) ReplayLook(m, LookPart.Head, Head, HeadLocked);
         if ((Touched & PoseTouches.Eyes) != 0) ReplayLook(m, LookPart.Eyes, Eyes, EyesLocked);
         if ((Touched & PoseTouches.Yaw) != 0) m.SetYaw(Yaw);
+        if ((Touched & PoseTouches.Place) != 0) m.Place(Placement, Touched);
         if (Paused) m.SetMoment(Moment, Adopted);
         return played;
     }

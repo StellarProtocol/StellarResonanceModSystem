@@ -36,6 +36,27 @@ internal sealed partial class ClonePoseModel : IPoseModel, IVisibleModel
     public object? VisibleModel => _p is { Live: true } p ? p.Model : null;
     public void SetFrozen(bool frozen) => _p?.SetFrozen(frozen);
 
+    public PlaceOutcome Place(PosePlacement offset, PoseTouches touched)
+    {
+        if (_p is not { Live: true } p) return PlaceOutcome.Failed;
+        p.Place(offset);
+        return PlaceOutcome.Applied;
+    }
+
+    /// <summary>The keep-the-copy reset (2.38.0): the copy stays and the player stays hidden; the action stops through
+    /// <c>ResetAction(copy, false)</c> — the same call the close's recycle path makes — and the look takes the Default
+    /// recipe (a copy has no pre-pose snapshot).</summary>
+    public void ResetPose(PoseTouches touched)
+    {
+        if (_p is { Live: true } p) p.Undo(touched, () => p.ResetLook(touched), ResetStep);
+    }
+
+    private void ResetStep(string what, Action step)
+    {
+        try { step(); }
+        catch (Exception ex) { _c.Warn($"posing: resetting the copy's {what} failed: {(ex.InnerException ?? ex).Message}"); }
+    }
+
     public void Close(PoseTouches touched)
     {
         if (_p is not { } p) return;

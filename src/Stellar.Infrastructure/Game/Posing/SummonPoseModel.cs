@@ -35,16 +35,28 @@ internal sealed class SummonPoseModel : IPoseModel, IVisibleModel
     public object? VisibleModel => !_closed && _p.Live ? _p.Model : null;
     public void SetFrozen(bool frozen) { if (!_closed) _p.SetFrozen(frozen); }
 
+    public PlaceOutcome Place(PosePlacement offset, PoseTouches touched)
+    {
+        if (_closed || !_p.Live) return PlaceOutcome.Failed;
+        _p.Place(offset);
+        return PlaceOutcome.Applied;
+    }
+
+    /// <summary>The keep-the-model reset (2.38.0) = what <see cref="Close"/> undoes, without closing.</summary>
+    public void ResetPose(PoseTouches touched)
+    {
+        if (!_closed && _p.Live) Undo(touched);
+    }
+
     public void Close(PoseTouches touched)
     {
         if (_closed) return;
         _closed = true;
-        if (!_p.Live) return;   // already recycled (the summon left first): nothing to undo
-        if ((touched & PoseTouches.Action) != 0) Step("pose", _p.ResetAction);
-        if ((touched & PoseTouches.Expression) != 0) Step("expression", _p.ClearFace);
-        if ((touched & (PoseTouches.Head | PoseTouches.Eyes)) != 0) Step("look", () => _p.Look.Restore(_pre));
-        if ((touched & PoseTouches.Yaw) != 0) Step("facing", () => _p.SetYaw(0f));
+        if (_p.Live) Undo(touched);   // not live = already recycled (the summon left first): nothing to undo
     }
+
+    // Placement too (2.38.0): a reset summon stands where it landed (or where its owner last moved it).
+    private void Undo(PoseTouches touched) => _p.Undo(touched, () => _p.Look.Restore(_pre), Step);
 
     private void Step(string what, Action step)
     {

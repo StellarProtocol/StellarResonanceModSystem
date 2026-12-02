@@ -199,15 +199,27 @@ internal sealed class PosingService : IPosing
         RaiseChanged();
     }
 
-    /// <summary>The game's own cap (camera_member_vm AddMemberToList / UpdateMemberListData): the member list holds you
-    /// plus at most limit − 1 other players; NPC partners have their own list of limit. You are always posable.</summary>
-    internal bool HasRoomFor(PoseTarget target)
+    /// <summary>Undoes <paramref name="target"/>'s pose and keeps its copy / stand-in / summon (2.38.0
+    /// <c>IPosePlacement.ResetPose</c>; the full reset where there is no finished copy to keep).</summary>
+    internal void ResetTargetPose(PoseTarget target)
     {
-        if (target.Kind is PersonKind.Self or PersonKind.Summoned) return true;   // a summon is posed on its own model: no copy
-        var cap = target.Kind == PersonKind.Player ? MemberLimit - 1 : MemberLimit;
+        if (!_targets.TryGetValue(target.Uuid, out var known) || !ReferenceEquals(known, target)) return;
+        target.KeepModelReset();
+        RaiseChanged();
+    }
+
+    /// <summary>The game's own cap (camera_member_vm AddMemberToList / UpdateMemberListData): the member list holds you
+    /// plus at most limit − 1 other players; NPC partners have their own list of limit. You posed live are always
+    /// posable; a copy of you (<paramref name="selfCopy"/>, 2.38.0 placement) takes a player slot like another player's
+    /// copy (conservative: it is one more <c>CloneModelForPhoto</c> model).</summary>
+    internal bool HasRoomFor(PoseTarget target, bool selfCopy = false)
+    {
+        var slot = selfCopy ? PersonKind.Player : target.Kind;
+        if (slot is PersonKind.Self or PersonKind.Summoned) return true;   // a summon is posed on its own model: no copy
+        var cap = slot == PersonKind.Player ? MemberLimit - 1 : MemberLimit;
         var used = 0;
         foreach (var t in _targets.Values)
-            if (!ReferenceEquals(t, target) && t.Kind == target.Kind && t.HoldsModel) used++;
+            if (!ReferenceEquals(t, target) && t.CopySlot == slot) used++;
         return used < cap;
     }
 

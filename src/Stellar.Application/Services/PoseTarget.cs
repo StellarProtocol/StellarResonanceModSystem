@@ -12,7 +12,7 @@ namespace Stellar.Application.Services;
 /// after a reset or a release is ignored (generation counter). While the scene freeze is on, the ready model is frozen
 /// too, and unfrozen before it is closed. Main thread.
 /// </summary>
-internal sealed class PoseTarget : IPoseTarget
+internal sealed partial class PoseTarget : IPoseTarget
 {
     private const float MaxYaw = 180f;
 
@@ -141,7 +141,8 @@ internal sealed class PoseTarget : IPoseTarget
     internal bool TryGetVisiblePosition(out Position3D position)
     {
         position = default;
-        if (State != PoseTargetState.Ready || Kind == PersonKind.Self || _model is not { } m) return false;
+        // You posed live have no position: only a copy of you made by a placement has one (2.38.0).
+        if (State != PoseTargetState.Ready || (Kind == PersonKind.Self && !_selfCopy) || _model is not { } m) return false;
         try
         {
             if (m.Position is not Position3D p) return false;
@@ -196,6 +197,7 @@ internal sealed class PoseTarget : IPoseTarget
         _model = null;
         _bodyFrozen = false;
         _frozenHeld = false;
+        _selfCopy = false;   // the close removes the copy of you and shows you
         _generation++;
         _intent.Clear();
         State = next;
@@ -255,13 +257,19 @@ internal sealed class PoseTarget : IPoseTarget
         State = ok && _model is not null ? PoseTargetState.Ready : PoseTargetState.Failed;
         if (State == PoseTargetState.Ready)
         {
-            // Opened during a freeze (a copy / NPC model made by this very pick): its action is played held too.
-            var frozenAt = RePosesFrozen ? FrozenPoseAt : -1f;
-            _lastPlayOk = Run(m => _intent.ReplayInto(m, frozenAt));
-            if (frozenAt >= 0f && _intent.ActionId != 0 && !_intent.Paused && !_intent.Adopted) MarkFrozenHeld(_lastPlayOk);
+            ReplayAll();
             if (_svc.Frozen) SetFrozen(true);   // posed during a freeze: freeze with the rest of the scene
         }
         _svc.RaiseChanged();
+    }
+
+    // Everything asked for so far, into a model that has none of it (a copy / NPC model just ready, a copy of you just
+    // made). Opened during a freeze (a copy / NPC model made by this very pick): its action is played held too.
+    private void ReplayAll()
+    {
+        var frozenAt = RePosesFrozen ? FrozenPoseAt : -1f;
+        _lastPlayOk = Run(m => _intent.ReplayInto(m, frozenAt));
+        if (frozenAt >= 0f && _intent.ActionId != 0 && !_intent.Paused && !_intent.Adopted) MarkFrozenHeld(_lastPlayOk);
     }
 
     private PoseResult Pending() => State switch

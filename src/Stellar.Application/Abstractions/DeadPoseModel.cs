@@ -22,4 +22,6 @@ internal sealed class DeadPoseModel : IPoseModel
     public void Close(PoseTouches touched) { }
     public Position3D? Position => null;
     public void SetFrozen(bool frozen) { }
+    public PlaceOutcome Place(PosePlacement offset, PoseTouches touched) => PlaceOutcome.Failed;
+    public void ResetPose(PoseTouches touched) { }
 }
