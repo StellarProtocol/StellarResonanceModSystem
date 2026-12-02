@@ -71,6 +71,13 @@ internal sealed partial class WindowBuilder
             else if (_legacy != null) LegacyText.Set(_legacy, s, ref _twin);
         }
 
+        /// <summary>Re-tint (the row action glyph's hover colour).</summary>
+        public void SetColor(Color c)
+        {
+            if (_tmp != null) _tmp.SetColor(c);
+            else if (_legacy != null) _legacy.color = c;
+        }
+
         /// <summary>Re-cut the ellipsis to the current width (after a layout pass). No-op for the legacy fallback.</summary>
         public void Fit() => _tmp?.FitToRect();
     }

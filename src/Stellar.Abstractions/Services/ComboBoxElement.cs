@@ -46,7 +46,48 @@ public sealed record ComboRow(string Label)
     /// <summary><see cref="ComboBoxMode.TypeOrPick"/>: the text committed when this suggestion is chosen. <c>null</c> =
     /// <see cref="Label"/> without its rich-text tags. Ignored by <see cref="ComboBoxMode.Pick"/>.</summary>
     public string? Value { get; init; }
+
+    /// <summary>Optional runtime picture at the left of the row (e.g. a player portrait): a game <c>Texture</c> or
+    /// <c>Sprite</c> object plus its atlas region — the same shape as <c>ISummonSearch.Portrait</c> /
+    /// <c>ISummoned.Portrait</c>, so <c>Picture = summoned.Portrait</c> works as is. Polled about 10 times a second, only
+    /// while the list is open and the row is shown; return the same object while it doesn't change (cheap). Drawn
+    /// <see cref="PictureSize"/> px square, cropped to a centred square and clipped to rounded corners; a neutral tile
+    /// shows while it returns null. Wins over <see cref="Icon"/> and <see cref="Dot"/>. Since framework 2.38.0.</summary>
+    public ComboPictureSource? Picture { get; init; }
+
+    /// <summary>With <see cref="Picture"/>: the neutral tile pulses while the picture returns null (it is still loading).
+    /// False = a still tile (no picture). Since framework 2.38.0.</summary>
+    public bool PictureLoading { get; init; }
+
+    /// <summary>Size in px of <see cref="Picture"/> (clamped to 12–24 so it fits the 26 px row); corner radius = a quarter
+    /// of it. The picture slot is as wide as the largest picture of the list, so labels stay aligned. Default 20. Since
+    /// framework 2.38.0.</summary>
+    public int PictureSize { get; init; } = 20;
+
+    /// <summary>Optional short tag drawn as a small rounded chip after the label (e.g. "SUMMONED"), in
+    /// <see cref="TagColor"/>. Plain text. Since framework 2.38.0.</summary>
+    public string? Tag { get; init; }
+
+    /// <summary>The <see cref="Tag"/> chip's colour: bold text in it on a faint wash of it. <c>null</c> = the theme
+    /// accent. Since framework 2.38.0.</summary>
+    public ColorRgba? TagColor { get; init; }
+
+    /// <summary>Optional action of this row (e.g. "remove"): a round 22 px icon button at the row's right end. Clicking it
+    /// runs this — it does NOT pick the row and does NOT close the list; the list then re-reads
+    /// <see cref="ComboBoxElement.Rows"/> (keeping the typed filter, highlight and scroll), so a removed row disappears.
+    /// Hover = the house remove wash (red). Mouse only (no key). Since framework 2.38.0.</summary>
+    public Action? OnAction { get; init; }
+
+    /// <summary>The <see cref="OnAction"/> button's glyph; <c>null</c> = a drawn ✕ (a vector cross, no font glyph risk).
+    /// Any other text is drawn as plain regular text. Since framework 2.38.0.</summary>
+    public string? ActionGlyph { get; init; }
 }
+
+/// <summary>A <see cref="ComboRow.Picture"/> source: the picture as a game <c>Texture</c> (or <c>Sprite</c>) object and the
+/// region of it to draw (whole texture = <c>(0, 0, 1, 1)</c>; ignored for a Sprite, which carries its own); null = not
+/// (yet) available. Since framework 2.38.0.</summary>
+/// <param name="uv">The texture region to draw.</param>
+public delegate object? ComboPictureSource(out UvRect uv);
 
 /// <summary>A list you can search by typing (<see cref="ComboBoxMode.Pick"/>), or a text field with suggestions
 /// (<see cref="ComboBoxMode.TypeOrPick"/>) — one element, two modes, in the house style (28 px, theme-live colours).

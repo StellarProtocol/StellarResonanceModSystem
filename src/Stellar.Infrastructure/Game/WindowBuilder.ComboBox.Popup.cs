@@ -10,7 +10,8 @@ namespace Stellar.Infrastructure.Game;
 // ComboBoxElement list pop-up: the Pill dropdown's panel (root pop-up canvas, rounded Panel card + 1 px Neutral edge,
 // 4 px padding, 26 px rounded rows, accent-washed selected row, the shared MaxVisibleRows scroll viewport) with three
 // additions: an optional picture slot + right-aligned muted text per row, a keyboard highlight (hover wash + thin accent
-// ring), and the empty / hint lines. Every row of the snapshot is built ONCE at open; a keystroke only toggles rows,
+// ring), and the empty / hint lines (2.38 row extras — picture, tag chip, action — in .ComboBox.RowExtras.cs). Rows are
+// NOT pooled: every row of the snapshot is built ONCE at open (or on a re-read after a row action); a keystroke only toggles rows,
 // rewrites the labels that carry the match markup and resizes the viewport (no per-frame work, nothing rebuilt).
 // The direction (below the field, or above when the full list doesn't fit below) is chosen once at open so the list
 // doesn't jump sides while it shrinks under the typing.
@@ -121,12 +122,7 @@ internal sealed partial class WindowBuilder
         private void BuildRows(Transform parent, IReadOnlyList<ComboRow> rows, float w)
         {
             _rows.Clear(); _keys.Clear();
-            var slot = 0f;
-            for (var i = 0; i < rows.Count; i++)
-            {
-                if (rows[i]?.Icon is { Length: > 0 }) { slot = ComboIconSize; break; }
-                if (rows[i]?.Dot != null) slot = ComboDotSize;
-            }
+            var slot = PictureSlot(rows);   // .ComboBox.RowExtras.cs — 0 / 8 / 16 exactly as 2.36 when no row has a Picture
             var selected = SelectedIndex(rows);
             for (var i = 0; i < rows.Count; i++)
             {
@@ -178,15 +174,19 @@ internal sealed partial class WindowBuilder
             btn.onClick.AddListener((UnityAction)(() => { OnRowClicked(index); ClearSelectionAfterClick(); }));
             _b._registerHover?.Invoke(go.GetComponent<RectTransform>(), on => { v.Hovered = on; Paint(v); });
             var hlg = go.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(8, 8, 0, 0); hlg.spacing = 6f;
+            // An action button sits 2 px from the row's right edge (its round shape inside the rounded row), not 8.
+            hlg.padding = new RectOffset(8, row.OnAction != null ? 2 : 8, 0, 0); hlg.spacing = 6f;
             hlg.childControlWidth = true; hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
             hlg.childAlignment = TextAnchor.MiddleLeft;
-            if (size.Slot > 0f) BuildPicture(go.transform, row, size.Slot);
+            if (row.Picture != null && size.Slot > 0f) BuildRowPicture(go.transform, row, v, size.Slot);   // .RowExtras.cs
+            else if (size.Slot > 0f) BuildPicture(go.transform, row, size.Slot);
             v.Label = ComboLabel.Create(_b, go.transform, new ComboLabelSpec(v.Raw, _b.Scaled(PillDdFontSize), a.MenuText) { Bold = selected });
             v.Label.Flexible();
+            if (!string.IsNullOrEmpty(row.Tag)) BuildRowTag(go.transform, row);
             if (!string.IsNullOrEmpty(row.RightText))
                 ComboLabel.Create(_b, go.transform, new ComboLabelSpec(row.RightText!, _b.Scaled(ComboHintFont), a.MenuMuted) { Ellipsis = false }).Rigid();
+            if (row.OnAction is { } act) BuildRowAction(go.transform, row.ActionGlyph, act);
             return v;
         }
 
@@ -213,7 +213,9 @@ internal sealed partial class WindowBuilder
             le.flexibleWidth = le.flexibleHeight = 0f;
             if (r.Icon is { Length: > 0 } && _b.LoadIcon(r.Icon, _token) is { } tex)
             {
-                var raw = go.AddComponent<RawImage>(); raw.texture = tex; raw.raycastTarget = false;
+                // A wider slot (another row has a 2.38 Picture): keep the icon 16 px, centred, instead of stretching it.
+                var host = slot > ComboIconSize ? CentredChild(go.transform, "Icon", ComboIconSize) : go;
+                var raw = host.AddComponent<RawImage>(); raw.texture = tex; raw.raycastTarget = false;
                 return;
             }
             if (r.Dot is not { } dot) return;
@@ -267,7 +269,7 @@ internal sealed partial class WindowBuilder
         {
             _layer = null; _panel = null; _content = null; _scroll = null; _scrollLe = null;
             _empty = null; _hint = null; _hintLabel = null;
-            _rows.Clear(); _keys.Clear(); _filtered.Clear();
+            _rows.Clear(); _keys.Clear(); _filtered.Clear(); _pics.Clear();
             _highlight = -1;
         }
 
