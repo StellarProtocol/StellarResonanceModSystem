@@ -185,6 +185,15 @@ public struct MeterRowData
     /// <see cref="MeterRowStyle.Rounded"/> style (e.g. "Right-click to invite"). Null/empty = no hint. Pass a
     /// cached string: the row re-reads it every refresh. Additive field.</summary>
     public string? EmptyHint;
+    /// <summary>Optional "name-side badge" drawn in the fixed square slot right after the name (e.g. a teammate head mark),
+    /// framework 2.39.0. MUST be a UnityEngine.Texture2D, such as the object <c>IGameAssets.LoadByPath</c> returns; a
+    /// non-Texture2D renders nothing. Drawn only on a row whose <see cref="MeterRowElement.ReserveNameBadge"/> reserves the
+    /// slot; null (the default) = an empty slot. Re-read every refresh and re-bound only when the reference changes, so pass
+    /// a cached handle. Additive field.</summary>
+    public object? NameBadge;
+    /// <summary>Atlas sub-rect of <see cref="NameBadge"/> (normalised UV, bottom-left origin), e.g. the uv
+    /// <c>IGameAssets.LoadByPath</c> returns. <c>default</c> (an empty region) = the whole texture. Framework 2.39.0, additive.</summary>
+    public UvRect NameBadgeUv;
 }
 
 /// <summary>Treatment of the value labels drawn on a meter row's bar (<see cref="MeterRowData.LabelStyle"/>).
