@@ -14,8 +14,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
-## [Unreleased]
-_**2.39.0** (minor) — a badge beside the name on meter rows. Adds `MeterRowElement.ReserveNameBadge` and `MeterRowData.NameBadge` / `NameBadgeUv`: an opt-in fixed slot right after a meter row's name for a small picture, such as a teammate's head mark. Additive; no plugin rebuild, and rows that don't opt in are unchanged._
+## [2.39.0] - 2026-12-03
+_**2.39.0** (minor) — a badge beside the name on meter rows. Adds `MeterRowElement.ReserveNameBadge` and `MeterRowData.NameBadge` / `NameBadgeUv`: an opt-in fixed slot right after a meter row's name for a small picture, such as a teammate's head mark. Additive; no plugin rebuild, and rows that don't opt in are unchanged. In-game validated 2026-12-03 with Combat Meter (teammate head marks beside names)._
 ### Added
 - Combat meters can now show a small symbol right after a player's name, such as the head mark a party leader gave them, without the names moving around.
 ### Developer notes
