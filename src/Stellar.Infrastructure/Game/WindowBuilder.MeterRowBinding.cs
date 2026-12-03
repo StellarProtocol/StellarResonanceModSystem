@@ -276,6 +276,7 @@ internal sealed partial class WindowBuilder
             if (LeaderGo != null && _lastLeader != (showLeader ? 1 : 0)) { LeaderGo.SetActive(showLeader); _lastLeader = showLeader ? 1 : 0; }
             if (SheenGo != null && _lastSheenVis != (d.HideSheen ? 0 : 1)) { SheenGo.SetActive(!d.HideSheen); if (FillMask != null) FillMask.enabled = !d.HideSheen; _lastSheenVis = d.HideSheen ? 0 : 1; }
             ApplyVoiceIcon(d);
+            ApplyNameBadge(d);   // opt-in name-side badge slot; no-op unless ReserveNameBadge (.MeterRow.NameBadge.cs)
             ApplyRowBorder(d);
 
             var showClass = d.ShowClassName && !string.IsNullOrEmpty(d.ClassName);

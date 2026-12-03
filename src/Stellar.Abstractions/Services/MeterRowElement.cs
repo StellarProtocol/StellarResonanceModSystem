@@ -59,6 +59,15 @@ public sealed record MeterRowElement(System.Func<MeterRowData> Data, System.Acti
     /// (branches build lazily, so an unused size costs nothing). Init property, NOT a ctor param (binary-compatible); a
     /// Classic row ignores it.</summary>
     public MeterRowDensity Density { get; init; }
+
+    /// <summary>Opt-in "name-side badge" slot (framework 2.39.0). Null (the default) = no slot: the row is built and laid
+    /// out exactly as before. Set = while it returns true, a fixed square slot sits right after the name on this row —
+    /// whether or not the row has a <see cref="MeterRowData.NameBadge"/> — so the text after the name never shifts as
+    /// badges come and go; false = no slot (as if not opted in). Slot edge: 18 px on a Normal row (Classic included),
+    /// 16 px on a <see cref="MeterRowDensity.Compact"/> and 14 px on a <see cref="MeterRowDensity.Mini"/> Rounded row.
+    /// Polled with the row's refresh (one delegate call; a flip relays out the name line once, a badge change never does);
+    /// a throw = no slot. Init property, NOT a ctor param (binary-compatible).</summary>
+    public System.Func<bool>? ReserveNameBadge { get; init; }
 }
 
 /// <summary>Row size of a <see cref="MeterRowStyle.Rounded"/> <see cref="MeterRowElement"/> (framework 2.33.0).</summary>
