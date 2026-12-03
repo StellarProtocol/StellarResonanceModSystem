@@ -15,9 +15,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > summary line under the version heading is also repo-only.
 
 ## [2.39.0] - 2026-12-03
-_**2.39.0** (minor) — a badge beside the name on meter rows. Adds `MeterRowElement.ReserveNameBadge` and `MeterRowData.NameBadge` / `NameBadgeUv`: an opt-in fixed slot right after a meter row's name for a small picture, such as a teammate's head mark. Additive; no plugin rebuild, and rows that don't opt in are unchanged. In-game validated 2026-12-03 with Combat Meter (teammate head marks beside names)._
+_**2.39.0** (minor) — a badge beside the name on meter rows. Adds `MeterRowElement.ReserveNameBadge` and `MeterRowData.NameBadge` / `NameBadgeUv`: an opt-in fixed slot right after a meter row's name for a small picture, such as a teammate's head mark. Additive; no plugin rebuild, and rows that don't opt in are unchanged. In-game validated 2026-12-03._
 ### Added
-- Combat meters can now show a small symbol right after a player's name, such as the head mark a party leader gave them, without the names moving around.
+- Added support for a small icon right after a player's name in meter windows, so mods can show things like a head mark without the names moving around.
 ### Developer notes
 - **`MeterRowElement.ReserveNameBadge`** (`Func<bool>?`, init; default null): opt-in slot after the name. While it returns true, every row built with it reserves a fixed square cell right after the name (before the class / spec labels), whether or not that row has a badge, so the rest of the name line never shifts as badges come and go; false (or a throw) = no slot. Null = nothing is built: the row is byte-identical to 2.38. Slot edge 18 px on a Normal row (Classic included), 16 px on a Rounded `Compact` row, 14 px on a Rounded `Mini` row. Init property, not a positional parameter, so the record's constructor is unchanged.
 - **`MeterRowData.NameBadge`** (`object?`, a `Texture2D` such as `IGameAssets.LoadByPath` returns; null = empty slot) + **`NameBadgeUv`** (`UvRect`; `default` = the whole texture). A non-square atlas region is letterboxed inside the slot. Additive struct fields (default null / empty).
