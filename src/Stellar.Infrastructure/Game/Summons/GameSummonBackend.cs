@@ -38,7 +38,7 @@ internal sealed class GameSummonBackend : ISummonBackend
         _p = parts;
         _info = info;
         _lua = new SummonLuaBridge(parts.Lua, parts.Types);
-        _models = new SummonModelCalls(parts.Types);
+        _models = new SummonModelCalls(parts.Types, info);
         _portraits = new SummonPortraits(parts.Types, parts.Assets);
         Idle = new SummonIdleClips(parts.Types);
         _game = new SummonGame(_lua, _models, parts.Pose, new SummonVisibility(parts.Types), Idle, _now, info, Drain)

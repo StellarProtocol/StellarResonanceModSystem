@@ -16,8 +16,14 @@ internal enum HelperLoad { Pending, Loaded, Error }
 /// <item>the Lua readback is an <c>Il2CppSystem.Object</c> → <see cref="AsModel"/> TryCasts it to <c>ZModel</c> (a method
 /// invoked on the bare wrapper would not match its declaring type);</item>
 /// <item>the helper (classic <c>ZModelHuman</c>) is ready on <c>Loaded</c>, failed on <c>LoadErr</c>;</item>
-/// <item><see cref="Clone"/> = <c>ZModelManager.CloneModel(src, null, null, EModelLod 1, isManualUpdate false,
+/// <item><see cref="Clone"/> = <c>ZModelManager.CloneModel(src, preCreate, null, EModelLod 1, isManualUpdate false,
 /// EModelCreator.ECS = 2)</c> — the ECS twin our animation and posing routes can drive;</item>
+/// <item>the pre-create step (run synchronously inside <c>CloneModel</c>, before <c>ZModel.Create</c>) calls
+/// <c>SetLuaAttrLookAtEnable(true)</c> on the new model, exactly as the game's <c>CloneModelForPhoto</c> does: a model
+/// with no ZEntity host gets its look-at component's <c>Enabled</c> decided ONCE in <c>AnimLookAtCompBase.OnCreate</c>
+/// (InModelTalk || cutscene || camera scene || LookAtData.Enable), and nothing turns it on later — without this the
+/// summon's head / eyes ignore every look-at call (Face-Expression-Animation.md). The delegate is built once in
+/// <see cref="Bind"/> and kept for the session; when it cannot be built the twin is still cloned, without look-at;</item>
 /// <item>the twin is ready when it has an <c>ECSUid</c>, a mesh with vertices and the rig answers
 /// <c>ECSModelResourceManager.HasTransform(uid, "Hip_J")</c> (the photo copies' test: a clip sent earlier never showed);</item>
 /// <item>recycle: <c>RecycleModel</c> for our C# clone, <c>RecycleModelByLua</c> for the Lua-made helper (photo mode's own
@@ -32,16 +38,28 @@ internal sealed class SummonModelCalls
     internal const string EcsGoType = "Panda.ZGame.ECSZModelGameObject";
     internal const string ResMgrType = "ECSModel.ECSModelResourceManager";
     private const BindingFlags Inst = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+    private static readonly MethodInfo GuardMethod =
+        typeof(SummonModelCalls).GetMethod(nameof(Guard), BindingFlags.NonPublic | BindingFlags.Static)!;
+    private static readonly object[] TrueArg = { true };
 
     private readonly IGameTypeRegistry _types;
+    private readonly Action<string> _warn;
     private readonly SingletonAccess _mgr = new();
     private Type? _model, _ecsGo;
-    private MethodInfo? _tryCastModel, _tryCastEcs, _clone, _recycle, _recycleLua, _hasTransform, _getMesh;
+    private MethodInfo? _tryCastModel, _tryCastEcs, _clone, _recycle, _recycleLua, _hasTransform, _getMesh, _lookEnable;
     private PropertyInfo? _loaded, _loadErr, _goComp, _goObj, _ecsUid;
     private object?[]? _cloneArgs;
-    private bool _resolved, _failed;
+    // The pre-create callback: managed body + its IL2CPP Action<ZModel>. Both held for the session — the native side
+    // only keeps a GC handle while CloneModel runs, and one delegate serves every clone (never built per clone).
+    private Delegate? _preCreateManaged;
+    private object? _preCreateNative;
+    private bool _resolved, _failed, _preCreateWarned;
 
-    public SummonModelCalls(IGameTypeRegistry types) => _types = types;
+    public SummonModelCalls(IGameTypeRegistry types, Action<string> warn)
+    {
+        _types = types;
+        _warn = warn;
+    }
 
     /// <summary>The interop object as a <c>ZModel</c> (null when it is not one, or gone).</summary>
     public object? AsModel(object? o)
@@ -130,8 +148,49 @@ internal sealed class SummonModelCalls
         _ecsUid = Need(StellarInterop.FindPropertyUp(_ecsGo, "ECSUid"), "ECSZModelGameObject.ECSUid");
         _getMesh = Need(StellarInterop.FindMethod(_ecsGo, "GetMesh", 0), "ECSZModelGameObject.GetMesh");
         var ps = _clone.GetParameters();
-        _cloneArgs = new object?[] { null, null, null, Enum.ToObject(Elem(ps[3].ParameterType), 1), false, Enum.ToObject(Elem(ps[5].ParameterType), 2) };
+        _cloneArgs = new object?[] { null, BindPreCreate(ps[1].ParameterType), null, Enum.ToObject(Elem(ps[3].ParameterType), 1), false, Enum.ToObject(Elem(ps[5].ParameterType), 2) };
     }
+
+    // CloneModel's preCreateFunc (an interop Il2CppSystem.Action<ZModel>) that turns look-at on before ZModel.Create.
+    // Optional: null (and one log line) when the game build lacks SetLuaAttrLookAtEnable(bool) or the conversion fails,
+    // so a summon still builds — only its head / eyes stay still, as before this fix.
+    private object? BindPreCreate(Type il2cppAction)
+    {
+        try
+        {
+            _lookEnable = FindOneArg(_model!, "SetLuaAttrLookAtEnable", typeof(bool));
+            if (_lookEnable is null || !il2cppAction.IsGenericType) throw new MissingMemberException("ZModel.SetLuaAttrLookAtEnable(bool)");
+            var lookEnable = _lookEnable;
+            Action<object> body = m => lookEnable.Invoke(m, TrueArg);
+            _preCreateManaged = (Delegate)GuardMethod.MakeGenericMethod(il2cppAction.GetGenericArguments()[0])
+                .Invoke(null, new object[] { body, (Action<Exception>)OnPreCreateThrew })!;
+            _preCreateNative = il2cppAction.GetMethod("op_Implicit", BindingFlags.Public | BindingFlags.Static, null,
+                    new[] { _preCreateManaged.GetType() }, null)?.Invoke(null, new object[] { _preCreateManaged })
+                ?? throw new MissingMethodException(il2cppAction.Name + ".op_Implicit");
+            return _preCreateNative;
+        }
+        catch (Exception ex)
+        {
+            _warn($"summon look-at pre-create unavailable (summons will not follow look-at): {ex.GetType().Name}: {ex.Message}");
+            _preCreateManaged = null;
+            return null;
+        }
+    }
+
+    private void OnPreCreateThrew(Exception ex)
+    {
+        if (_preCreateWarned) return;
+        _preCreateWarned = true;
+        _warn($"summon look-at pre-create threw: {ex.GetType().Name}: {ex.Message}");
+    }
+
+    /// <summary>A <see cref="Action{T}"/> that runs <paramref name="body"/> and hands any exception to
+    /// <paramref name="onError"/> — a managed exception must never unwind into the native CloneModel that invoked it.</summary>
+    internal static Action<T> Guard<T>(Action<object> body, Action<Exception> onError) => value =>
+    {
+        try { body(value!); }
+        catch (Exception ex) { onError(ex); }
+    };
 
     private static T Need<T>(T? value, string what) where T : class => value ?? throw new MissingMemberException(what);
 
