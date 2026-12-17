@@ -36,7 +36,7 @@ public sealed partial class BootstrapPlugin
     }
 
     /// <summary>The scene ended (the free-camera release funnel, after posing reset its people): scene-bound summons end;
-    /// a zone change, disconnect and unload end them all.</summary>
+    /// a zone change, disconnect and unload end them all. Never called for the game's camera mode (it keeps the scene).</summary>
     private void EndSummons(CameraReleaseReason reason)
     {
         try { _summons?.SceneEnded(reason); }

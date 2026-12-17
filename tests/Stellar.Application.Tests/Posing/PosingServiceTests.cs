@@ -87,7 +87,6 @@ public sealed class PosingServiceTests
     [Theory]
     [InlineData(CameraReleaseReason.SceneChanged)]
     [InlineData(CameraReleaseReason.Cutscene)]
-    [InlineData(CameraReleaseReason.GamePhotoMode)]
     [InlineData(CameraReleaseReason.Disconnected)]
     [InlineData(CameraReleaseReason.PluginUnloaded)]
     public void Every_scene_end_resets_every_touched_person(CameraReleaseReason reason)

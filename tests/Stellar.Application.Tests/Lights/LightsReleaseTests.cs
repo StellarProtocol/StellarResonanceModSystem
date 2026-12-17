@@ -11,8 +11,9 @@ using static Stellar.Application.Tests.FreeCamera.CameraOverrideServiceTests;
 namespace Stellar.Application.Tests.Lights;
 
 // Lights spec § 4: lights end on the scene's own reasons — through the same FreeCameraReleaser call that ends the freeze and
-// posing (zone change / scene leave, cutscene, the game's camera mode, disconnect, framework unload) — and stay when a free
-// camera is merely released. Lit posed copies are written back BEFORE posing removes them.
+// posing (zone change / scene leave, cutscene, disconnect, framework unload) — and stay when a free camera is merely
+// released or the game's camera mode opens (it keeps the scene, 2026-12-17). Lit posed copies are written back BEFORE
+// posing removes them.
 public sealed class LightsReleaseTests
 {
     private sealed record Rig(FreeCameraReleaser Releaser, LightsService Lights, FakeLightsBackend Backend, CameraOverrideService Camera,
@@ -35,7 +36,6 @@ public sealed class LightsReleaseTests
     [Theory]
     [InlineData(CameraReleaseReason.SceneChanged)]
     [InlineData(CameraReleaseReason.Cutscene)]
-    [InlineData(CameraReleaseReason.GamePhotoMode)]
     [InlineData(CameraReleaseReason.Disconnected)]
     [InlineData(CameraReleaseReason.PluginUnloaded)]
     public void Every_scene_end_reason_removes_lamps_restores_people_and_the_gate(CameraReleaseReason reason)
@@ -72,6 +72,25 @@ public sealed class LightsReleaseTests
         control!.Dispose();
         Assert.False(r.Backend.Lamps[0].Destroyed);
         Assert.Equal(1, r.Lights.LampCount);
+    }
+
+    // User decision 2026-12-17: the game's camera mode keeps the scene — lamps and lit people (tied to the kept copies) stay.
+    [Fact]
+    public void Game_photo_mode_keeps_the_lights()
+    {
+        var r = Make();
+        r.Backend.AddPerson(1, "you");
+        var plugin = new PluginLights(r.Lights, new object());
+        plugin.AddLamp(LightsRig.Lamp());
+        plugin.SetPersonLight(new EntityId(1), new PersonLight(new KeyLight(30f, 10f), null));
+        var released = 0;
+        plugin.Released += () => released++;
+
+        r.Releaser.Release(CameraReleaseReason.GamePhotoMode);
+
+        Assert.False(r.Backend.Lamps[0].Destroyed);
+        Assert.Equal(1, r.Lights.LampCount);
+        Assert.Equal(0, released);
     }
 
     [Fact]

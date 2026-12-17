@@ -90,7 +90,7 @@ public sealed class TimePauseTests
     [Theory]
     [InlineData(CameraReleaseReason.SceneChanged)]
     [InlineData(CameraReleaseReason.Cutscene)]
-    [InlineData(CameraReleaseReason.GamePhotoMode)]
+    [InlineData(CameraReleaseReason.GamePhotoMode)]   // keeps the scene (2026-12-17) but still ends the freeze
     [InlineData(CameraReleaseReason.Disconnected)]
     [InlineData(CameraReleaseReason.PluginUnloaded)]
     public void time_pause_every_scene_end_reason_resumes_the_clock(CameraReleaseReason reason)

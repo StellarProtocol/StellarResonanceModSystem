@@ -151,7 +151,6 @@ public sealed class FreeCameraReleaserTests
     [Theory]
     [InlineData(CameraReleaseReason.SceneChanged)]
     [InlineData(CameraReleaseReason.Cutscene)]
-    [InlineData(CameraReleaseReason.GamePhotoMode)]
     [InlineData(CameraReleaseReason.Disconnected)]
     [InlineData(CameraReleaseReason.PluginUnloaded)]
     public void Every_scene_end_reason_releases_the_freeze_and_every_pose_together(CameraReleaseReason reason)
@@ -170,6 +169,38 @@ public sealed class FreeCameraReleaserTests
         Assert.Equal(1, r.FreezeBackend.Unfreezes);
         Assert.Equal(new[] { "yaw 5", "frozen True", "frozen False", "close Yaw" }, r.PosingBackend.Model(2).Calls);
     }
+
+    // User decision 2026-12-17: the game's camera mode closes the free camera, the freeze and the shield but keeps the
+    // scene — every pose and copy stays (the game recycles only its own member models on close).
+    [Fact]
+    public void Game_photo_mode_releases_camera_and_freeze_but_keeps_every_pose()
+    {
+        var r = Make();
+        r.Camera.TryAcquire(out _);
+        r.Freeze.Freeze();
+        var copy = r.Posing.Select(new EntityId(2))!;
+        copy.Yaw = 5f;
+
+        r.Releaser.Release(CameraReleaseReason.GamePhotoMode);
+
+        Assert.False(r.Camera.IsOverridden);
+        Assert.False(r.Freeze.IsFrozen);
+        Assert.Equal(1, r.FreezeBackend.Unfreezes);
+        Assert.Equal(PoseTargetState.Ready, copy.State);
+        Assert.True(r.Posing.HasTargets);
+        Assert.Null(r.PosingBackend.Model(2).Closed);
+        Assert.DoesNotContain("close Yaw", r.PosingBackend.Model(2).Calls);
+        Assert.Same(copy, r.Posing.Select(new EntityId(2)));
+    }
+
+    [Theory]
+    [InlineData(CameraReleaseReason.SceneChanged, true)]
+    [InlineData(CameraReleaseReason.Cutscene, true)]
+    [InlineData(CameraReleaseReason.GamePhotoMode, false)]
+    [InlineData(CameraReleaseReason.Disconnected, true)]
+    [InlineData(CameraReleaseReason.PluginUnloaded, true)]
+    public void Only_game_photo_mode_keeps_the_scene(CameraReleaseReason reason, bool ends) =>
+        Assert.Equal(ends, FreeCameraReleaser.EndsScene(reason));
 
     // Scene-stays spec § 1: the plugin's own free-camera exit (its handle disposed) is not a scene end — the freeze and
     // every pose stay; only the framework's forced release (this releaser) ends them.

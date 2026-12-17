@@ -44,9 +44,10 @@ public sealed record SummonOptions
     /// it ends. Local only; nothing is sent.</summary>
     public bool HideReal { get; init; }
 
-    /// <summary>Ends with the scene, like posing: a cutscene or the game's own camera mode also releases it. Without it a
-    /// summon survives those and lives until the plugin releases it. A zone change, leaving the area, logout or disconnect,
-    /// and the plugin unloading release every summon either way (the game rebuilds every model there).</summary>
+    /// <summary>Ends with the scene, like posing: a cutscene also releases it. Without it a summon survives that and lives
+    /// until the plugin releases it. The game's own camera mode keeps the scene and releases no summon. A zone change,
+    /// leaving the area, logout or disconnect, and the plugin unloading release every summon either way (the game
+    /// rebuilds every model there).</summary>
     public bool SceneBound { get; init; }
 
     /// <summary>Draw the summon's weapon (2.40.0). Off (the default): the weapon is hidden, as it has been since 2.38.0 — a

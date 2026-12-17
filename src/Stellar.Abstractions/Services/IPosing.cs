@@ -11,9 +11,9 @@ namespace Stellar.Abstractions.Services;
 /// models send nothing. The copy or model is made on the first control that changes something, never on
 /// <see cref="Select"/>. Poses belong to the scene, not the camera: leaving the free camera keeps every pose. The scene
 /// ends — and the framework resets every touched person (action, expression, look, facing; copies and models removed,
-/// real people shown again) — on the reasons the scene freeze ends on: a zone change or scene leave, a cutscene, the
-/// game's own camera mode, a disconnect and the framework unloading; also on <see cref="ResetAll"/>. A person who leaves
-/// is released alone; a plugin's people are released when it unloads.
+/// real people shown again) — on a zone change or scene leave, a cutscene, a disconnect and the framework unloading;
+/// also on <see cref="ResetAll"/>. The game's own camera mode ends the scene freeze but keeps every pose and copy. A
+/// person who leaves is released alone; a plugin's people are released when it unloads.
 /// At most the game's own photo-member limit of copies (you plus limit − 1 players) and of NPC models exist at once;
 /// beyond it a target reports <see cref="PoseTargetState.Full"/>. While the scene freeze (<see cref="ISceneFreeze"/>) is
 /// on, posed copies and models freeze too. Main thread only.

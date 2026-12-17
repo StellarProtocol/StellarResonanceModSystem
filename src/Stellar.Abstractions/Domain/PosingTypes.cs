@@ -63,7 +63,7 @@ public enum PoseTargetState
     Ready,
     /// <summary>The copy or model could not be made; <c>Reset()</c> lets it try again.</summary>
     Failed,
-    /// <summary>Released by the framework (the scene ended — zone change, cutscene, the game's camera mode, disconnect — the person
+    /// <summary>Released by the framework (the scene ended — zone change, cutscene, disconnect — the person
     /// left, or the plugin unloaded); select again.</summary>
     Released,
     /// <summary>The game's photo-member limit is reached for this kind of person (other players' copies, or NPC models);
