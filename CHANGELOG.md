@@ -15,10 +15,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > summary line under the version heading is also repo-only.
 
 ## [Unreleased]
-_**2.40.0** (minor) — summons can keep their weapon. Adds `SummonOptions.ShowWeapon`: a summoned player draws the weapon they have equipped instead of having it hidden. Additive; no plugin rebuild, and summons that don't ask for it are unchanged._
+_**2.40.0** (minor) — summons can keep their weapon, and summon look-at works. Adds `SummonOptions.ShowWeapon`: a summoned player draws the weapon they have equipped instead of having it hidden. Additive; no plugin rebuild, and summons that don't ask for it are unchanged._
 ### Added
 - Mods can now show a summoned player with their weapon in hand, for replays and scenes where it matters.
+### Fixed
+- Head and eye direction now work on a summoned player, so they can look at the camera or a target.
 ### Developer notes
+- Summon look-at fix (PR #186): the summon's ECS twin is cloned with no ZEntity host, so `AnimLookAtCompBase.OnCreate` left look-at disabled and `SetLookAtPos` only stored data. The clone now passes a `preCreateFunc` that calls `ZModel.SetLuaAttrLookAtEnable(true)` before `ZModel.Create`, as the game's `CloneModelForPhoto` does (built once per session; a throw is logged once and never unwinds into native code; without it the summon still clones, without look-at).
 - **`SummonOptions.ShowWeapon`** (`bool`, init; default false): fixed at the `ISummons.Summon` call for the summon's whole life. False = unchanged from 2.38/2.39 (weapon hidden). Init property, not a positional parameter, so the record's constructor is unchanged.
 - Mechanism (`SummonVisibility.Apply`): with the option on, the pass puts `RENDERING_LAYER_MASK_DEFAULT` on `EModelRenderMask.All` (weapon parts included) instead of `All & ~Weapon` and skips the `INVISIBLE`-on-`Weapon` (24576) step — in the first pass at Ready and in every 0.4 s re-assert, so the two never disagree. Same native call count, 0 B.
 - A plugin that must still load on 2.39 must not set `ShowWeapon` there (the property doesn't exist on older frameworks): gate it behind a framework-version check in a separate non-inlined method, or require 2.40.0.
