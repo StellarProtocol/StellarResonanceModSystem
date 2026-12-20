@@ -376,4 +376,15 @@ public sealed class SummonServiceTests
         Assert.Null(s.Portrait(out uv));
         Assert.Equal(new UvRect(0f, 0f, 1f, 1f), uv);
     }
+
+    // 2.40.0: ShowWeapon reaches the build (default off = weapon hidden, unchanged for every older caller).
+    [Fact]
+    public void ShowWeapon_is_passed_to_the_build_and_defaults_off()
+    {
+        var r = new SummonRig();
+        r.Svc.Summon(new object(), Qeno, null);
+        r.Svc.Summon(new object(), Qeno, new SummonOptions());
+        r.Svc.Summon(new object(), Qeno, new SummonOptions { ShowWeapon = true });
+        Assert.Equal(new[] { false, false, true }, r.Backend.Places.Select(p => p.ShowWeapon).ToArray());
+    }
 }

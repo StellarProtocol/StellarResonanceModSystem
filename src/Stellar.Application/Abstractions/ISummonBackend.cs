@@ -2,8 +2,9 @@ using System.Collections.Generic;
 using Stellar.Abstractions.Domain;
 namespace Stellar.Application.Abstractions;
 
-/// <summary>Where a summon is built: a world position and facing, or null for "where the local player stands / faces".</summary>
-internal readonly record struct SummonPlace(Position3D? At, float? Yaw);
+/// <summary>Where a summon is built: a world position and facing, or null for "where the local player stands / faces";
+/// <paramref name="ShowWeapon"/> keeps its weapon drawn (2.40.0 <c>SummonOptions.ShowWeapon</c>).</summary>
+internal readonly record struct SummonPlace(Position3D? At, float? Yaw, bool ShowWeapon = false);
 
 /// <summary>How far a summon build got (<see cref="ISummonBuild.Poll"/>).</summary>
 internal enum SummonBuildStatus

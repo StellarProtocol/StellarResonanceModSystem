@@ -19,13 +19,13 @@ public static class FrameworkVersion
     /// <summary>
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
+    /// 2.40.0 adds <c>SummonOptions.ShowWeapon</c>: keep a summon's weapon drawn (default off = hidden, as before); additive (init property).
     /// 2.39.0 adds <c>MeterRowElement.ReserveNameBadge</c> + <c>MeterRowData.NameBadge</c>/<c>NameBadgeUv</c>: an opt-in fixed slot right after a meter row's name for a small badge (e.g. a teammate head mark); additive (init property + struct fields).
     /// 2.38.0 adds <c>VisibilityLayers.StellarHud</c>: hide only HUD-category Stellar windows (additive enum bit; older frameworks ignore it); it also adds <c>LiveBoxElement</c> (a box that re-lays-out/redraws only itself), <c>IPosing.PosedModel</c> (a posed copy's game model), <c>IPosePlacement</c> on every pose target (<c>SetPlacement</c> / keep-the-copy <c>ResetPose</c> / <c>IsCopy</c>; a placement on you makes a copy of you),<c>ISummons</c> (summon an absent player; <c>ISummoned.Portrait</c>) and <c>ComboRow</c> Picture / Tag / OnAction (portrait, chip and ✕ button per list row).
     /// 2.37.0 adds <c>IPersonVisibility</c> (<c>IPluginServices.PersonVisibility</c>): hide specific people on this screen,
     /// or show only the people you choose (local, cleared with the scene like posing), and
     /// <c>ComboBoxElement.CaptionIsPlaceholder</c> (a muted prompt caption). Additive (a new service property only the
-    /// framework implements, an init-only property).
-    /// 2.37.0 also: the scene freeze keeps the game's own UI animations (DOTween UI tweens, ZUIAnim Animators) on real time (runtime-only).
+    /// framework implements, an init-only property); 2.37.0 also: the scene freeze keeps the game's own UI animations (DOTween UI tweens, ZUIAnim Animators) on real time (runtime-only).
     /// 2.36.0 adds <c>ComboBoxElement</c> (<c>ComboBoxMode</c> Pick / TypeOrPick, <c>ComboRow</c>): a list searchable by typing, or a
     /// text field with suggestions, on the Pill dropdown pop-up (additive: a new element, all options init-only).
     /// 2.36.0 also: photo captures render into an HDR target so bloom from bright light survives (runtime-only).
@@ -496,5 +496,5 @@ public static class FrameworkVersion
     /// lookup (periodic freeze); 1.4.0 added <c>IWindowControl.SetVisiblePersist</c>
     /// plus the native-UI grab-box / cutscene-reposition fixes.
     /// </summary>
-    public const string Value = "2.39.0";
+    public const string Value = "2.40.0";
 }

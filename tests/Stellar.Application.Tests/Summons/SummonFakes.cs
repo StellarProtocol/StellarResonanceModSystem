@@ -40,6 +40,7 @@ internal sealed class FakeSummonBackend : ISummonBackend
     public bool IsReady = true;
     public bool Refuse;
     public readonly List<FakeBuild> Builds = new();
+    public readonly List<SummonPlace> Places = new();
     public readonly List<FakeSearchJob> Searches = new();
 
     public bool Ready => IsReady;
@@ -53,6 +54,7 @@ internal sealed class FakeSummonBackend : ISummonBackend
 
     public ISummonBuild? StartBuild(long charId, SummonPlace place)
     {
+        Places.Add(place);
         if (Refuse) return null;
         var b = new FakeBuild();
         Builds.Add(b);

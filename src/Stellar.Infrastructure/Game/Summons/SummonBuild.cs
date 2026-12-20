@@ -37,14 +37,16 @@ internal sealed class SummonBuild : ISummonBuild
     private long _fetchKey, _until, _started, _fetchedAt, _madeAt;
     private object? _helper, _clone;
     private SummonPortraitSlot? _portrait;
+    private readonly bool _showWeapon;   // SummonOptions.ShowWeapon (2.40.0): fixed for the summon's life
     private uint _uid;
 
-    public SummonBuild(SummonGame game, long charId, Vector3 pos, Quaternion rot)
+    public SummonBuild(SummonGame game, long charId, Vector3 pos, Quaternion rot, bool showWeapon = false)
     {
         _g = game;
         _charId = charId;
         _pos = pos;
         _rot = rot;
+        _showWeapon = showWeapon;
     }
 
     public string Name { get; private set; } = "";
@@ -80,7 +82,7 @@ internal sealed class SummonBuild : ISummonBuild
 
     public void Reassert()
     {
-        if (_step == Step.Ready && _clone is { } m && _g.Pose.IsLive(m)) _g.Visibility.Apply(m, _uid);
+        if (_step == Step.Ready && _clone is { } m && _g.Pose.IsLive(m)) _g.Visibility.Apply(m, _uid, _showWeapon);
     }
 
     public bool PlayIdle() => _step == Step.Ready && _g.Idle.Play(_uid, Gender);
@@ -143,7 +145,7 @@ internal sealed class SummonBuild : ISummonBuild
         Drop(ref _helper, byLua: true);   // never left alive behind the clone
         _g.Pose.Place(_clone!, _pos, _rot);
         _step = Step.Ready;
-        _g.Visibility.Apply(_clone!, _uid);
+        _g.Visibility.Apply(_clone!, _uid, _showWeapon);
         _g.Idle.Ensure(_g.NowMs());
         var now = _g.NowMs();
         _g.Info($"summon {Name} ({_charId}) ready: uid {_uid} · look {_fetchedAt - _started} ms · model {_madeAt - _fetchedAt} ms · " +

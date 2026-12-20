@@ -14,6 +14,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+_**2.40.0** (minor) — summons can keep their weapon. Adds `SummonOptions.ShowWeapon`: a summoned player draws the weapon they have equipped instead of having it hidden. Additive; no plugin rebuild, and summons that don't ask for it are unchanged._
+### Added
+- Mods can now show a summoned player with their weapon in hand, for replays and scenes where it matters.
+### Developer notes
+- **`SummonOptions.ShowWeapon`** (`bool`, init; default false): fixed at the `ISummons.Summon` call for the summon's whole life. False = unchanged from 2.38/2.39 (weapon hidden). Init property, not a positional parameter, so the record's constructor is unchanged.
+- Mechanism (`SummonVisibility.Apply`): with the option on, the pass puts `RENDERING_LAYER_MASK_DEFAULT` on `EModelRenderMask.All` (weapon parts included) instead of `All & ~Weapon` and skips the `INVISIBLE`-on-`Weapon` (24576) step — in the first pass at Ready and in every 0.4 s re-assert, so the two never disagree. Same native call count, 0 B.
+- A plugin that must still load on 2.39 must not set `ShowWeapon` there (the property doesn't exist on older frameworks): gate it behind a framework-version check in a separate non-inlined method, or require 2.40.0.
+
 ## [2.39.0] - 2026-12-03
 _**2.39.0** (minor) — a badge beside the name on meter rows. Adds `MeterRowElement.ReserveNameBadge` and `MeterRowData.NameBadge` / `NameBadgeUv`: an opt-in fixed slot right after a meter row's name for a small picture, such as a teammate's head mark. Additive; no plugin rebuild, and rows that don't opt in are unchanged. In-game validated 2026-12-03._
 ### Added

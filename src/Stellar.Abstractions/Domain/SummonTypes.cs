@@ -49,6 +49,12 @@ public sealed record SummonOptions
     /// and the plugin unloading release every summon either way (the game rebuilds every model there).</summary>
     public bool SceneBound { get; init; }
 
+    /// <summary>Draw the summon's weapon (2.40.0). Off (the default): the weapon is hidden, as it has been since 2.38.0 — a
+    /// posed or dancing copy reads better without it. On: the weapon the player has equipped draws like the rest of the
+    /// model, kept that way for the summon's whole life. Fixed at the call. A plugin that must still load on 2.39 must not
+    /// set it there (the property doesn't exist on older frameworks).</summary>
+    public bool ShowWeapon { get; init; }
+
     /// <summary>Where the summon stands; null = where the local player stands at the call.</summary>
     public Position3D? At { get; init; }
 
