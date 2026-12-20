@@ -81,7 +81,7 @@ internal sealed partial class SummonService : ISummons, ISummonPoseSource
         if (o.Unique && FindLive(owner, charId) is { } existing) return existing;
         if (_live.Count >= SummonOptions.MaxSummons) return null;
         ISummonBuild? build;
-        try { build = _backend.StartBuild(charId, new SummonPlace(o.At, o.Yaw)); }
+        try { build = _backend.StartBuild(charId, new SummonPlace(o.At, o.Yaw, o.ShowWeapon)); }
         catch (Exception ex) { _warn("summons: could not start a summon: " + ex.Message); build = null; }
         var s = new Summoned(this, SummonIds.FromSerial(++_serial), new SummonRequest(owner, charId, o), build);
         if (build is null)

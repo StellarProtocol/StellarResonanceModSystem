@@ -60,7 +60,7 @@ internal sealed class GameSummonBackend : ISummonBackend
     {
         if (!Spot(place, out var pos, out var rot)) { _info("summon: your position isn't readable — not started"); return null; }
         TakePlayerLook();
-        var build = new SummonBuild(_game, charId, pos, rot);
+        var build = new SummonBuild(_game, charId, pos, rot, place.ShowWeapon);
         return build.Start() ? build : null;
     }
 

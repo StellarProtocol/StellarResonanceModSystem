@@ -15,7 +15,9 @@ namespace Stellar.Infrastructure.Game.Summons;
 /// (DEFAULT never touches the weapon parts) · <c>ECSModelResourceManager.SetLayer(uid, layer)</c> ·
 /// <c>SetRenderLayerMask(uid, your ECS mask)</c> · then <c>SetRenderLayerMaskByRenderType(model, INVISIBLE, Weapon = 24576)</c>
 /// LAST: the weapon is its own render part (WeaponR / WeaponL) with its own ECS object, so the uid-level steps on the body
-/// never reach it while the by-render-type mask does. Never <c>ECSZModelGameObject.SetRenderActive</c> (throws
+/// never reach it while the by-render-type mask does. A summon made with <c>SummonOptions.ShowWeapon</c> (2.40.0) gets
+/// DEFAULT on All instead and no weapon step, so its weapon draws like the body. Never
+/// <c>ECSZModelGameObject.SetRenderActive</c> (throws
 /// NotImplementedException). Every call is bound ONCE into a delegate (expression trees bind IL2CPP proxies fine —
 /// Plugin-Performance-Rules.md §6): a pass is a few native calls and 0 B. Main thread.
 /// </summary>
@@ -46,18 +48,21 @@ internal sealed class SummonVisibility
         _ecsMask = ecsMask is > 0 ? ecsMask.Value : _maskDefault;
     }
 
-    /// <summary>One pass on a summon (see the type summary). False when the calls could not be bound.</summary>
-    public bool Apply(object model, uint uid)
+    /// <summary>One pass on a summon (see the type summary). <paramref name="showWeapon"/> (2.40.0
+    /// <c>SummonOptions.ShowWeapon</c>): DEFAULT goes on All (weapon parts included) and the INVISIBLE weapon step is
+    /// skipped — the same choice every pass, so the 0.4 s re-assert never flips it. False when the calls could not be
+    /// bound.</summary>
+    public bool Apply(object model, uint uid, bool showWeapon)
     {
         if (!Bound()) return false;
         _setGoLayer!(model, _layer);
-        _setMaskByType!(model, _maskDefault, BodyRender);
+        _setMaskByType!(model, _maskDefault, showWeapon ? AllRender : BodyRender);
         if (uid != 0)
         {
             _ecsSetLayer!(uid, _layer);
             _ecsSetMask!(uid, _ecsMask);
         }
-        _setMaskByType(model, _maskInvisible, WeaponRender);
+        if (!showWeapon) _setMaskByType(model, _maskInvisible, WeaponRender);
         return true;
     }
 
