@@ -14,7 +14,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
-## [Unreleased]
+## [2.40.0] - 2026-12-20
 _**2.40.0** (minor) — summons can keep their weapon, and summon look-at works. Adds `SummonOptions.ShowWeapon`: a summoned player draws the weapon they have equipped instead of having it hidden. Additive; no plugin rebuild, and summons that don't ask for it are unchanged._
 ### Added
 - Mods can now show a summoned player with their weapon in hand, for replays and scenes where it matters.
