@@ -14,6 +14,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+### Fixed
+- Modules you get while playing now show up in mod tools right away, without logging out and back in.
+### Developer notes
+- Live module inventory (`IInventory.GetModules`): the reader used to walk the C# `CharSerialize` captured from the login full sync (WorldNtf method 21), which mid-session method-22 deltas never update, and `TryReadModules` was cached on a generation that only full syncs / equipped deltas bumped — so new modules and level changes stayed invisible until relog. It now reads the game's own Lua mirror (`Z.ContainerMgr.CharSerialize.itemPackage.packages[5].items`, `PandaLiveModuleReader`) and falls back to the captured read whenever Lua is not ready or the walk fails (never an empty list from a Lua failure).
+- Trigger chain: the method-22 handler sets a flag when a delta touches `CharSerialize.itemPackage` (field 7, `ContainerDirtyDeltaReader.TouchesItemPackage`; O(1) on the network thread), and a method-21 full sync drops the live list. On the 1 Hz module poll, inside a 3-poll tail after a signal, one compiled Lua call keeps a pure-Lua watcher registered on the current package-5 object (`pkg.Watcher:RegWatcher`, re-registered when a full sync replaces the object; no Lua-to-C# callback) and returns the revision it bumps. The full walk (a compile-once `_G` function building one string, parsed in a single scan) runs only when that revision moved, so potion/loot churn never walks ~1600 items. A walk that finds a real change bumps the inventory generation.
+- `InventoryChanged` now also fires on module level changes: the change hash includes quality and part values, and it is skipped entirely while the probe serves the same snapshot objects. Equipped-set, loadout resolution, factor-bag counts and identity reads are unchanged.
+- Under `STELLAR_DIAGNOSTICS` each walk logs `[Stellar][Inventory] live module walk: N modules, X ms (lua …, parse …)`; the first successful walk logs once without diagnostics.
+
 ## [2.40.0] - 2026-12-20
 _**2.40.0** (minor) — summons can keep their weapon, and summon look-at works. Adds `SummonOptions.ShowWeapon`: a summoned player draws the weapon they have equipped instead of having it hidden. Additive; no plugin rebuild, and summons that don't ask for it are unchanged._
 ### Added
