@@ -45,10 +45,15 @@ internal sealed class PandaInventoryProbe : IInventoryProbe, IResonanceProbe, IF
     // decode, and dirty-delta maintenance.
     private readonly PandaInventoryWireCapture _wireCapture;
 
-    public PandaInventoryProbe(IPluginLog log, IGameTypeRegistry typeRegistry, IGearInstanceSink gearSink)
+    // The LIVE module list from the game's Lua mirror. Preferred over the captured (login-stale)
+    // CharSerialize for modules only; see PandaLiveModuleReader for the trigger/gate design.
+    private readonly PandaLiveModuleReader _liveModules;
+
+    public PandaInventoryProbe(IPluginLog log, IGameTypeRegistry typeRegistry, IGearInstanceSink gearSink, ILua lua)
     {
         _pullReader = new PandaInventoryPullReader(_state, log, typeRegistry);
         _wireCapture = new PandaInventoryWireCapture(_state, _pullReader, log, typeRegistry, gearSink);
+        _liveModules = new PandaLiveModuleReader(lua, log, _state, _pullReader.LookupCategoryByConfigId);
     }
 
     /// <summary>
@@ -74,7 +79,8 @@ internal sealed class PandaInventoryProbe : IInventoryProbe, IResonanceProbe, IF
     // ── Generation-gated read cache (game-thread only) ──
     // The three TryRead* methods are polled at 1Hz. Rebuilding each snapshot on every poll is the
     // framework's dominant steady-state allocation (measured ~1.8MB/s in a dungeon → periodic GC
-    // hitch). The underlying data changes ONLY when a sync bumps InventoryProbeState.Generation, so
+    // hitch). The underlying data changes ONLY when a sync — or a live module walk that found a real
+    // change (PandaLiveModuleReader) — bumps InventoryProbeState.Generation, so
     // we serve the last successful build until the generation moves. The `|| !_ok` guard keeps
     // retrying while a read has never succeeded, so resolution/data that comes online later (before
     // any capture bumps the generation) is still picked up. Cache fields are touched only here, on
@@ -84,14 +90,37 @@ internal sealed class PandaInventoryProbe : IInventoryProbe, IResonanceProbe, IF
 
     public bool TryReadModules(out ModuleSnapshot snapshot)
     {
+        // The live Lua read first: a no-op unless a delta signalled itemPackage. Gated on the pull reader
+        // having resolved because the category lookup rides its ModTableBase handles (an unresolved lookup
+        // would label every module Attack). Until then — and on the first poll after login — the captured
+        // read serves, which IS current at that moment (it is the login full sync). A change in what the
+        // live reader serves bumps the generation, so the cache below rebuilds.
+        if (_pullReader.ResolutionSucceeded && _liveModules.Poll()) _state.BumpGeneration();
+
         long gen = _state.Generation;
         if (gen != _mGen || !_mOk)
         {
-            _mOk = _pullReader.TryReadModules(out _mSnap);
+            _mOk = ReadModulesPreferLive(_liveModules.Current, _pullReader.TryReadModules, out _mSnap);
             if (_mOk) _mGen = gen;
         }
         snapshot = _mSnap;
         return _mOk;
+    }
+
+    internal delegate bool ModuleReadFallback(out ModuleSnapshot snapshot);
+
+    /// <summary>Serves the live Lua list when one is current; otherwise the captured-CharSerialize read.
+    /// A failed or not-yet-run live walk leaves <paramref name="live"/> null, so a Lua failure can never
+    /// serve an empty list over a good captured one.</summary>
+    internal static bool ReadModulesPreferLive(
+        IReadOnlyList<ModuleInfo>? live, ModuleReadFallback fallback, out ModuleSnapshot snapshot)
+    {
+        if (live is not null)
+        {
+            snapshot = new ModuleSnapshot(live, System.DateTime.UtcNow.Ticks);
+            return true;
+        }
+        return fallback(out snapshot);
     }
 
     public bool TryReadEquipped(out EquippedSet equipped)

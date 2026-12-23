@@ -23,6 +23,9 @@ internal sealed class InventoryService : IInventory
     private ModuleSnapshot? _modules;
     private EquippedSet? _equipped;
     private long _lastHash;
+    // The last snapshot objects HASHED (not necessarily served — an equal-hash rebuild is not served).
+    private ModuleSnapshot? _lastHashedModules;
+    private EquippedSet? _lastHashedEquipped;
 
     public InventoryService(IInventoryProbe probe, SelfGearCache selfGear, IPluginLog log, IClientState clientState)
     {
@@ -75,6 +78,12 @@ internal sealed class InventoryService : IInventory
         if (!_probe.TryReadModules(out var snap)) return;
         if (!_probe.TryReadEquipped(out var eq)) return;
 
+        // The probe serves the SAME snapshot objects until its generation moves, so an unchanged pair
+        // needs no hash walk at all (~1600 modules every second otherwise).
+        if (_modules is not null && ReferenceEquals(snap, _lastHashedModules) && ReferenceEquals(eq, _lastHashedEquipped)) return;
+        _lastHashedModules = snap;
+        _lastHashedEquipped = eq;
+
         var newHash = ComputeHash(snap, eq);
         if (newHash == _lastHash && _modules is not null) return;
 
@@ -102,18 +111,30 @@ internal sealed class InventoryService : IInventory
         Volatile.Write(ref _modules, null);
         Volatile.Write(ref _equipped, null);
         _lastHash = 0;
+        _lastHashedModules = null;
+        _lastHashedEquipped = null;
         _selfGear.ClearSession();
     }
 
-    // Order-invariant cheap hash: each (uuid, configId) for inventory;
-    // (slot, uuid) for equipped. Sufficient to detect any meaningful diff
-    // at 1Hz cadence.
-    private static long ComputeHash(ModuleSnapshot snap, EquippedSet eq)
+    // Order-invariant cheap hash: each (uuid, configId, quality, part ids + values) for inventory;
+    // (slot, uuid) for equipped. The parts are in it because a module LEVEL-UP keeps uuid + configId
+    // and changes only part values — without them a live level change would never fire
+    // InventoryChanged. Indexed loops: a foreach over IReadOnlyList boxes an enumerator per module.
+    internal static long ComputeHash(ModuleSnapshot snap, EquippedSet eq)
     {
         long h = 0;
-        foreach (var m in snap.Modules)
+        var modules = snap.Modules;
+        for (var i = 0; i < modules.Count; i++)
         {
-            h ^= unchecked(m.Uuid * 31 + m.ConfigId);
+            var m = modules[i];
+            long mh = unchecked(m.Uuid * 31 + m.ConfigId);
+            mh = unchecked(mh * 1_000_003 + m.Quality);
+            var parts = m.Parts;
+            for (var p = 0; p < parts.Count; p++)
+            {
+                mh = unchecked(mh * 1_000_003 + parts[p].AttrId * 131L + parts[p].Value);
+            }
+            h ^= mh;
         }
         foreach (var kv in eq.ModuleUuidsBySlot)
         {

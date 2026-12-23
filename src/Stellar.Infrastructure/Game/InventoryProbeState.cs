@@ -86,4 +86,35 @@ internal sealed class InventoryProbeState
         get => _captureHookActive;
         set => _captureHookActive = value;
     }
+
+    /// <summary>Bumps <see cref="Generation"/> without publishing new captured data. Used by the
+    /// main-thread live module read (<see cref="PandaLiveModuleReader"/>) when the module set it SERVES
+    /// changed — the captured CharSerialize is login-stale, so a mid-session change never bumps it.</summary>
+    public void BumpGeneration() => Interlocked.Increment(ref _generation);
+
+    // ── Live-module signals (network thread → main thread) ──
+    // Set on the network receive thread (flag write only — never a game/Lua read there), consumed on
+    // the game thread by the 1 Hz module poll. Ints + Interlocked.Exchange so a set that lands between
+    // the consumer's read and its clear is never lost. Items-dirty starts SET so the first resolved
+    // poll checks the live Lua mirror without waiting for a delta.
+    private int _moduleItemsDirty = 1;
+    private int _moduleFullSync;
+
+    /// <summary>A method-22 delta touched <c>CharSerialize.itemPackage</c> (field 7), so the module
+    /// package MAY have changed. Network thread; O(1).</summary>
+    public void SignalModuleItemsMaybeChanged() => Interlocked.Exchange(ref _moduleItemsDirty, 1);
+
+    /// <summary>A method-21 full sync landed: the game rebuilds its Lua containers (new package
+    /// objects), so any live module list read before it belongs to the previous sync. Network thread.</summary>
+    public void SignalModuleFullSync()
+    {
+        Interlocked.Exchange(ref _moduleFullSync, 1);
+        Interlocked.Exchange(ref _moduleItemsDirty, 1);
+    }
+
+    /// <summary>Consumes the items-dirty signal (game thread). True once per signal.</summary>
+    public bool ConsumeModuleItemsDirty() => Interlocked.Exchange(ref _moduleItemsDirty, 0) != 0;
+
+    /// <summary>Consumes the full-sync signal (game thread). True once per signal.</summary>
+    public bool ConsumeModuleFullSync() => Interlocked.Exchange(ref _moduleFullSync, 0) != 0;
 }
