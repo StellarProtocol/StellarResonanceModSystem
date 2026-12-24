@@ -320,7 +320,9 @@ internal sealed partial class PandaInventoryPullReader
         return result;
     }
 
-    private ModuleCategory LookupCategoryByConfigId(int configId)
+    // Internal: the live Lua module read (PandaLiveModuleReader) resolves categories through this SAME
+    // cached ModTableBase lookup, so both sources label a module identically.
+    internal ModuleCategory LookupCategoryByConfigId(int configId)
     {
         if (_categoryByConfigId.TryGetValue(configId, out var cached))
         {

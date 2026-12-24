@@ -126,6 +126,11 @@ public sealed partial class BootstrapPlugin
 
     /// <summary>The framework's half of the one release path (spec § 7): zone change, cutscene, the game's camera mode,
     /// disconnect. Plugins see <c>ICameraOverride.Released</c> with the reason and release the rest themselves.
+    /// <para>Every reason but the game's camera mode also ends the scene (lights, poses, summons, per-person hides). The
+    /// camera mode closes only our free camera, the freeze and the shield and keeps the scene (user decision 2026-12-17,
+    /// <see cref="FreeCameraReleaser.EndsScene"/>): on close it recycles only the member models it made itself
+    /// (<c>CameraMemberData.ClearMemberModel</c> → <c>ZAnimActionPlayMgr.RecyclePhotoModel</c>), never our copies or
+    /// summons. In-game validated 2026-12-23.</para>
     /// <para>Scene leave releases FIRST from a PREFIX on <c>Game.OnLeaveScene</c> (<see cref="SceneLeavePrefix"/>), before
     /// the game's leave code runs, while every entity of the old scene is still alive — so the camera hand-back, the
     /// freeze's restores and the position hold's release snap (its late driver goes off with it) write only live
@@ -154,6 +159,7 @@ public sealed partial class BootstrapPlugin
     private void ReleaseFreeCamera(CameraReleaseReason reason)
     {
         _freeCamReleaser?.Release(reason);
+        if (!FreeCameraReleaser.EndsScene(reason)) return;   // the game's camera mode keeps the scene (summons, hides)
         EndSummons(reason);   // Wiring.Summons.cs — after posing reset its people (a posed summon is reset first)
         ResetPeople();   // Wiring.People.cs — the per-person hides end with the scene, like posing
     }

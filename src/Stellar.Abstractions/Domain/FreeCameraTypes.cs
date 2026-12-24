@@ -24,7 +24,9 @@ public enum CameraReleaseReason
     SceneChanged,
     /// <summary>A cutscene started.</summary>
     Cutscene,
-    /// <summary>The game's own camera / selfie mode opened.</summary>
+    /// <summary>The game's own camera / selfie mode opened. The free camera, the scene freeze and the input shield end; the
+    /// scene stays — posed people and copies, lights, summons and per-person hides are kept (unlike the other framework
+    /// reasons).</summary>
     GamePhotoMode,
     /// <summary>The player logged out or was disconnected.</summary>
     Disconnected,

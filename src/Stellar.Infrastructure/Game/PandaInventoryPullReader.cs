@@ -229,6 +229,10 @@ internal sealed partial class PandaInventoryPullReader
         return _readCharSerialize?.Invoke();
     }
 
+    /// <summary>True once the reflection handles (incl. the module-category table) resolved. Passive —
+    /// see <see cref="TryGetLiveCharSerialize"/> for why nothing but the 1 Hz poll drives resolution.</summary>
+    internal bool ResolutionSucceeded => _resolutionSucceeded;
+
     public bool TryReadModules(out ModuleSnapshot snapshot)
     {
         snapshot = EmptySnapshot;

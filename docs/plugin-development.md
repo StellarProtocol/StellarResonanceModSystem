@@ -550,8 +550,9 @@ placeholder is better than leaving a key out.
 
 `services.Lights` places lamps in the world and lights people for a photo. Everything is local and visual, and belongs to
 the **scene**: the framework removes every lamp and puts every game value back exactly as it was when the scene ends (zone
-change, cutscene, the game's own camera mode, logout, framework unload) and raises `Released`; your plugin's lights also go
-when it unloads and on your own `ResetAll()`. Leaving a free camera keeps them.
+change, cutscene, logout, framework unload) and raises `Released`; your plugin's lights also go when it unloads and on
+your own `ResetAll()`. Leaving a free camera keeps them, and so does the game's own camera mode opening (2026-12-17: it
+closes the free camera and the scene freeze but keeps the scene — poses, copies, lights, summons, per-person hides).
 
 ```csharp
 var lights = services.Lights;

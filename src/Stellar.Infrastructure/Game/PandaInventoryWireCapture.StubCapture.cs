@@ -81,6 +81,10 @@ internal sealed partial class PandaInventoryWireCapture
             // the live-state consumers only wake on the next incremental delta, and a login whose
             // wrapper shape surprised the walk serves stale/absent build state indefinitely.
             // OnGearSync already raises it on the success path; this covers the bail-out paths.
+            // The game rebuilds its Lua containers on a full sync (new package objects): drop the live
+            // module list and re-check the mirror. Raised before any decode so a decode miss can't skip it.
+            _state.SignalModuleFullSync();
+
             var gearSyncRaisedSignal = false;
             try { gearSyncRaisedSignal = DecodeSelfGearFromSync(payload); }
             catch (Exception ex) { _log.Warning($"[Inventory][Gear] self-gear decode threw: {ex.GetType().Name}: {ex.Message}"); }
@@ -139,6 +143,11 @@ internal sealed partial class PandaInventoryWireCapture
 
         var slotDelta = Protobuf.ContainerDirtyDeltaReader.Read(buffer);
         if (slotDelta.Touched) ApplyModSlotDelta(slotDelta);
+
+        // Module pool / levels: a bag changed → flag only (O(1) here, no game read). The main-thread
+        // module poll then checks the Lua package-5 revision and walks only if modules really changed
+        // (PandaLiveModuleReader). The captured CharSerialize never sees these deltas.
+        if (Protobuf.ContainerDirtyDeltaReader.TouchesItemPackage(buffer)) _state.SignalModuleItemsMaybeChanged();
 
         // FIELD-AGNOSTIC merge signal. Owner ruling 2026-08-23: capture is event-driven at the right
         // probe point — and the right point for "the game merged fresh container data" is the ARRIVAL

@@ -76,6 +76,7 @@ internal static partial class ContainerDirtyDeltaReader
     private const int FieldResonance = 28;  // CharSerialize.resonance — equipped Battle Imagines
     private const int FieldProfessionList = 61;       // CharSerialize.professionList (talents)
     private const int FieldSeasonCultivate = 101;     // CharSerialize.seasonCultivateLineData (Deep-Slumber)
+    private const int FieldItemPackage = 7;           // CharSerialize.itemPackage (every bag incl. modules)
 
     private const int TagBegin = -2;
     private const int TagEnd = -3;
@@ -128,6 +129,12 @@ internal static partial class ContainerDirtyDeltaReader
     /// provably NOT re-serialized mid-session (owner run <c>sea/pNhmVQvVmV</c>: an imagine swap's
     /// delta carried fields 2/55/96/104).</summary>
     public static bool TouchesResonance(byte[]? buffer) => TouchesField(buffer, FieldResonance);
+
+    /// <summary>True when the delta touches the item-package container (CharSerialize field 7 =
+    /// <c>itemPackage</c>, every bag incl. the module package 5). The live module read's cheap trigger:
+    /// it only says "some bag changed" (potions and loot too), so it opens a Lua revision check, never a
+    /// walk by itself. Never throws.</summary>
+    public static bool TouchesItemPackage(byte[]? buffer) => TouchesField(buffer, FieldItemPackage);
 
     /// <summary>
     /// FIELD-AGNOSTIC merge signal: true when <paramref name="buffer"/> is a structurally-valid,

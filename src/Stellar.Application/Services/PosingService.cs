@@ -9,11 +9,12 @@ namespace Stellar.Application.Services;
 /// <summary>
 /// Posing by person (spec 2026-10-02, amended by the scene-stays spec 2026-10-02 § 5). People are targets while the
 /// player is in the world and the scene has settled — with or without a free camera; leaving the free camera keeps every
-/// pose. The scene's end (zone change, cutscene, the game's camera mode, disconnect, framework unload — the freeze's own
-/// reasons, via <see cref="FreeCameraReleaser"/>) resets every touched person; a despawning person is released alone; a plugin's people are released by its facade on
-/// unload. Copies and NPC models are capped at the game's own photo-member limit. The scene freeze also freezes posed
-/// models (they are not entities, so the scene freeze never sees them) and, when it ends, unfreezes them and re-applies
-/// held pauses so the unfreeze never resumes a pose (§ 4.5). Main thread.
+/// pose. The scene's end (zone change, cutscene, disconnect, framework unload, via <see cref="FreeCameraReleaser"/>; the
+/// game's camera mode ends the freeze but keeps the scene since 2026-12-17) resets every touched person; a despawning
+/// person is released alone; a plugin's people are released by its facade on unload. Copies and NPC models are capped
+/// at the game's own photo-member limit. The scene freeze also freezes posed models (they are not entities, so the
+/// scene freeze never sees them) and, when it ends, unfreezes them and re-applies held pauses
+/// so the unfreeze never resumes a pose (§ 4.5). Main thread.
 /// </summary>
 internal sealed class PosingService : IPosing
 {
@@ -95,8 +96,9 @@ internal sealed class PosingService : IPosing
 
     // Scene-stays spec § 5: posing belongs to the scene, not the free camera — available in the world once the scene
     // settled (the backend's scene-change settle window, armed by the leave/enter events: a time compare, no poll).
-    // The scene's end (zone change, cutscene, game photo mode, disconnect, framework unload) resets every person through
-    // FreeCameraReleaser — the same call that ends the freeze — never a camera release.
+    // The scene's end (zone change, cutscene, disconnect, framework unload) resets every person through
+    // FreeCameraReleaser — the same call that ends the freeze — never a camera release. The game's camera mode goes
+    // through it too but keeps every pose (FreeCameraReleaser.EndsScene, user decision 2026-12-17).
     public bool IsAvailable => _inWorld() && !Backend.Settling;
 
     public event Action? Changed;

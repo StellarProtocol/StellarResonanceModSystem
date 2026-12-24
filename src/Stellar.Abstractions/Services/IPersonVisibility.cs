@@ -18,7 +18,7 @@ namespace Stellar.Abstractions.Services;
 /// Spirit Echo are hidden with them; the Spirit Echo layers still apply on their own. Nameplates follow
 /// <see cref="VisibilityLayers.Nameplates"/>, as for everyone else. Photos leave hidden people out.</para>
 /// <para><b>Lifetime.</b> Someone out of range stays listed and is hidden again when they come back. Everything is cleared
-/// when the scene ends (zone change, leaving the area, a cutscene, the game's own camera mode, disconnect), like posing,
+/// when the scene ends (zone change, leaving the area, a cutscene, disconnect — not the game's own camera mode), like posing,
 /// and when the plugin that changed it unloads. Posing a hidden person shows them: they come off <see cref="Hidden"/>, or
 /// are added to <see cref="ShowOnly"/>. <see cref="Changed"/> reports every change, including those.</para>
 /// </summary>

@@ -16,7 +16,9 @@ public sealed partial class BootstrapPlugin
         // sync via GearInstanceReader and replaces this volatile-swap cache;
         // InventoryService serves it through IInventory.GetSelfGear.
         var selfGearCache = new SelfGearCache();
-        _inventoryProbe = new PandaInventoryProbe(log, typeRegistry, selfGearCache);
+        // _luaService feeds the LIVE module read (game's Lua mirror) — the captured CharSerialize is
+        // login-stale for modules gained/levelled mid-session. Built in BuildCoreServices, before this.
+        _inventoryProbe = new PandaInventoryProbe(log, typeRegistry, selfGearCache, _luaService!);
         _inventoryService = new InventoryService(_inventoryProbe, selfGearCache, log, _clientState!);
 
         // Self equipped Battle Imagines (IResonanceState) AND Deep-Slumber Psychoscope are now wired
