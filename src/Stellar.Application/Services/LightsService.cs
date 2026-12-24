@@ -11,7 +11,8 @@ namespace Stellar.Application.Services;
 /// owner (at most <see cref="LightLimits.MaxLampsPerPlugin"/> each), the shared character-lamp gate (raised only while a
 /// lamp is on and a level is above 0 — <see cref="LightGatePolicy"/>, restored exactly by <see cref="LightGate"/> the moment
 /// the last lamp goes off) and a key light / rim per person (People partial). The scene end
-/// (<see cref="FreeCameraReleaser"/>: zone change, cutscene, game photo mode, disconnect, framework unload) calls
+/// (<see cref="FreeCameraReleaser"/>: zone change, cutscene, disconnect, framework unload — not the game's camera mode,
+/// which keeps the scene since 2026-12-17) calls
 /// <see cref="ReleaseAll"/>; a plugin's facade calls <see cref="ReleaseOwner"/> on unload. Release order: people first
 /// (material write-back), then lamps, then the gate (it follows the last lamp). Each step isolated and warned. Main thread.
 /// </summary>

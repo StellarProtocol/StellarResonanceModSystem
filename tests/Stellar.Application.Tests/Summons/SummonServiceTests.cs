@@ -172,10 +172,11 @@ public sealed class SummonServiceTests
         var bound = r.Svc.Summon(new object(), Qeno, new SummonOptions { SceneBound = true })!;
         var free = r.Svc.Summon(new object(), Qeno, null)!;
         r.Land();
+        r.Svc.SceneEnded(CameraReleaseReason.GamePhotoMode);   // 2026-12-17: the game's camera mode keeps the scene
+        Assert.Equal(SummonState.Ready, bound.State);
+        Assert.Equal(SummonState.Ready, free.State);
         r.Svc.SceneEnded(CameraReleaseReason.Cutscene);
         Assert.Equal(SummonState.Released, bound.State);
-        Assert.Equal(SummonState.Ready, free.State);
-        r.Svc.SceneEnded(CameraReleaseReason.GamePhotoMode);
         Assert.Equal(SummonState.Ready, free.State);
         r.Svc.SceneEnded(CameraReleaseReason.SceneChanged);
         Assert.Equal(SummonState.Released, free.State);

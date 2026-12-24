@@ -138,10 +138,12 @@ internal sealed partial class SummonService : ISummons, ISummonPoseSource
     }
 
     /// <summary>The scene ended (the free-camera release funnel): scene-bound summons end with it; a zone change / scene
-    /// leave, disconnect and framework unload end every summon (the game rebuilds every model there).</summary>
+    /// leave, disconnect and framework unload end every summon (the game rebuilds every model there). The game's camera
+    /// mode does not end the scene (<see cref="FreeCameraReleaser.EndsScene"/>, user decision 2026-12-17: it recycles only
+    /// its own member models), so it ends no summon, scene-bound or not.</summary>
     internal void SceneEnded(CameraReleaseReason reason)
     {
-        if (_live.Count == 0) return;
+        if (_live.Count == 0 || !FreeCameraReleaser.EndsScene(reason)) return;
         var all = reason is CameraReleaseReason.SceneChanged or CameraReleaseReason.Disconnected or CameraReleaseReason.PluginUnloaded;
         ReleaseWhere(s => all || s.Options.SceneBound);
     }

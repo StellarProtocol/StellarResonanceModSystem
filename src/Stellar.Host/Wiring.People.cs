@@ -23,7 +23,8 @@ public sealed partial class BootstrapPlugin
 
     /// <summary>Everyone the per-person hides hold shows again (a no-op with nothing held). Runs after the free-camera
     /// release on every scene-end reason (zone change / scene leave — from the leave PREFIX, so the entities are still
-    /// alive —, cutscene, the game's camera mode, disconnect, framework unload).</summary>
+    /// alive —, cutscene, disconnect, framework unload). Not on the game's camera mode: it keeps the scene
+    /// (<see cref="FreeCameraReleaser.EndsScene"/>, user decision 2026-12-17).</summary>
     private void ResetPeople()
     {
         try { _personVisibility?.ResetAll(); }

@@ -14,6 +14,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+### Changed
+- Opening the game's own camera mode no longer undoes your photo scene: posed people, copies, summoned players, photo lights and the people you hid all stay. Only the free camera and the scene freeze close.
+### Developer notes
+- `FreeCameraReleaser.EndsScene(reason)` is the single scene-end predicate: false only for `CameraReleaseReason.GamePhotoMode`. On that reason `FreeCameraReleaser.Release` still releases the camera, the freeze and the input shield but skips `LightsService.ReleaseAll` and `IPosing.ResetAll`; the host funnel (`Wiring.FreeCamera.ReleaseFreeCamera`) skips `EndSummons` and `ResetPeople`; `SummonService.SceneEnded` ends no summon (not even `SceneBound`). Every other reason is unchanged. Rationale: the game's camera mode on close recycles only its own member models (`CameraMemberData.ClearMemberModel` → `ZAnimActionPlayMgr.RecyclePhotoModel` over its own `MemberListData` / `PartnerMemberListData`, lua `ui/model/camerasys_member_data.lua`). User decision 2026-12-17; not yet validated in game. No API shape change; doc comments on `CameraReleaseReason.GamePhotoMode`, `IPosing`, `ILights`, `IPersonVisibility`, `SummonOptions.SceneBound` and `PoseTargetState.Released` updated.
+
 ## [2.40.0] - 2026-12-20
 _**2.40.0** (minor) — summons can keep their weapon, and summon look-at works. Adds `SummonOptions.ShowWeapon`: a summoned player draws the weapon they have equipped instead of having it hidden. Additive; no plugin rebuild, and summons that don't ask for it are unchanged._
 ### Added

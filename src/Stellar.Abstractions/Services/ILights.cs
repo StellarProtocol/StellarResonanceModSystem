@@ -6,9 +6,9 @@ namespace Stellar.Abstractions.Services;
 /// <summary>
 /// Photo lights: lamps placed in the world, the level at which characters take lamp light, and a key light and rim per
 /// person. Everything is local and visual only, and belongs to the scene: the framework removes every lamp and puts every
-/// game value back — exactly as it was — on the reasons the scene freeze ends on (a zone change or scene leave, a
-/// cutscene, the game's own camera mode, a disconnect, the framework unloading), raising <see cref="Released"/>; a
-/// plugin's lights also go when it unloads, and on its own <see cref="ResetAll"/>. Leaving a free camera keeps them.
+/// game value back — exactly as it was — when the scene ends (a zone change or scene leave, a cutscene, a disconnect, the
+/// framework unloading), raising <see cref="Released"/>; a plugin's lights also go when it unloads, and on its own
+/// <see cref="ResetAll"/>. Leaving a free camera keeps them, and so does the game's own camera mode opening.
 /// <para><b>Lamps</b> join the game's own clustered lights: real pools of light on the ground and scene. On characters a
 /// lamp is an even colour wash scaled by distance, range and colour — not a directional shade — and only while
 /// <see cref="PeopleLevel"/> is above 0. For one-sided shading use a person's <see cref="KeyLight"/>.</para>
