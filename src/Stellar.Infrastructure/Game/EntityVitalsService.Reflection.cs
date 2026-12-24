@@ -41,17 +41,24 @@ internal readonly struct BloodFieldHandles
     public readonly PropertyInfo? PercentProperty;
     public readonly FieldInfo? StageField;
     public readonly PropertyInfo? StageProperty;
+    // curHp (long) — present only on game builds ≥ v1.0.46838.0; fed back as the next call's lastHp.
+    public readonly FieldInfo? CurHpField;
+    public readonly PropertyInfo? CurHpProperty;
 
-    public BloodFieldHandles(FieldInfo? percentField, PropertyInfo? percentProperty, FieldInfo? stageField, PropertyInfo? stageProperty)
+    public BloodFieldHandles(FieldInfo? percentField, PropertyInfo? percentProperty, FieldInfo? stageField, PropertyInfo? stageProperty,
+        FieldInfo? curHpField = null, PropertyInfo? curHpProperty = null)
     {
         PercentField = percentField;
         PercentProperty = percentProperty;
         StageField = stageField;
         StageProperty = stageProperty;
+        CurHpField = curHpField;
+        CurHpProperty = curHpProperty;
     }
 
     public bool PercentReadable => PercentField is not null || PercentProperty is not null;
     public bool StageReadable => StageField is not null || StageProperty is not null;
+    public bool CurHpReadable => CurHpField is not null || CurHpProperty is not null;
 }
 
 /// <summary>
@@ -86,8 +93,7 @@ internal sealed partial class EntityVitalsService
 
         var instanceProp = FindSingletonInstanceProperty(mgrType);
         var getEntity = mgrType.GetMethod("GetEntity", AnyInstance, binder: null, types: new[] { typeof(long) }, modifiers: null);
-        var conversion = bloodUtilType.GetMethod(
-            "ConversionBloodLogicDataToViewData", AnyStatic, binder: null, types: new[] { entityType }, modifiers: null);
+        var conversion = FindConversionMethod(bloodUtilType, entityType, out var takesLastHp);
         var isBossProp = entityType.GetProperty("IsBoss", AnyInstance);
         if (instanceProp is null || getEntity is null || conversion is null || isBossProp is null) return;
 
@@ -106,8 +112,22 @@ internal sealed partial class EntityVitalsService
         // Publish the CORE handles atomically so EnsureResolved's guard stays coherent.
         _mgrInstanceProperty = instanceProp;
         _getEntityMethod = getEntity;
+        _conversionTakesLastHp = takesLastHp; // set BEFORE _conversionMethod so a reader never pairs the new method with a stale arity
         _conversionMethod = conversion;
         _isBossProperty = isBossProp;
+    }
+
+    // Game patch v1.0.46838.0 changed the signature from (ZEntity) to (ZEntity bossEntity, long lastHp);
+    // the old exact-one-param lookup returned null and TryGetBlood silently answered false forever
+    // (KB Game-Patch-Impact-Check.md, release_4.7 → v1.0.46838.0). Prefer the 2-param shape, fall back
+    // to the 1-param one so older builds keep working. internal static for direct unit coverage with
+    // plain C# test doubles.
+    internal static MethodInfo? FindConversionMethod(Type bloodUtilType, Type entityType, out bool takesLastHp)
+    {
+        const string name = "ConversionBloodLogicDataToViewData";
+        var m = bloodUtilType.GetMethod(name, AnyStatic, binder: null, types: new[] { entityType, typeof(long) }, modifiers: null);
+        takesLastHp = m is not null;
+        return m ?? bloodUtilType.GetMethod(name, AnyStatic, binder: null, types: new[] { entityType }, modifiers: null);
     }
 
     private static MethodInfo? FindBindWatcherMethod(Type mgrType)
@@ -203,7 +223,32 @@ internal sealed partial class EntityVitalsService
         // used to produce correct dungeon tracks (this tier claimed success every tick regardless).
         if (!TryExtractPercent(uuid, result, handles, out percent)) return false;
         stage = ExtractStage(result, handles);
+        if (percent > 0) RememberCurHp(uuid, result, handles); // >0 = the same ids TryGetBlood/DrainDirty cache, so SweepDeadWatched/Untrack bound this map too
         return true;
+    }
+
+    // lastHp choice (game patch v1.0.46838.0): the game's own boss bar passes ZUIBossBlood.lastHp_ —
+    // the HP it saw on its PREVIOUS refresh — and the new BossBloodUtil.CalculateBloodStage(ZEntity,
+    // long lastHp) shows it only picks the drop-animation Stage (ENone/ESmallDrop/ELargeDrop/EAdd),
+    // not BloodPercent. We mirror that per entity: the struct's own curHp from our last read of this
+    // uuid. The STORED value is the boxed long GetValue already handed us, reused as the next Invoke
+    // argument as-is, so this adds no per-call allocation. First read of an id passes 0 (the game's
+    // field default too), so that one Stage may read as a heal; BloodPercent is unaffected.
+    private void RememberCurHp(long uuid, object result, BloodFieldHandles handles)
+    {
+        if (!_conversionTakesLastHp || !handles.CurHpReadable) return;
+        try
+        {
+            var raw = handles.CurHpField is not null ? handles.CurHpField.GetValue(result) : handles.CurHpProperty!.GetValue(result);
+            if (raw is not long) return;
+            lock (_cacheLock) { _lastHpBoxed[uuid] = raw; }
+        }
+        catch { /* Stage-only input — a miss just keeps the previous lastHp */ }
+    }
+
+    private object GetLastHpBoxed(long uuid)
+    {
+        lock (_cacheLock) { return _lastHpBoxed.TryGetValue(uuid, out var v) ? v : BoxedZeroHp; }
     }
 
     // Point 1 fix (sea/WwLG5Bq4ni): the OLD contract here ("boxed Nullable<BossBloodLogicData>:
@@ -218,12 +263,18 @@ internal sealed partial class EntityVitalsService
         if (!IsLive(uuid)) return false;
         var entity = ResolveEntity(uuid);
         if (entity is null) return false;
+        // Main-thread only (TryGetBlood + Tick), so one reusable args array per arity replaces the old
+        // per-call `new object[]`; cleared after the call so it never pins the entity wrapper.
+        var args = _conversionTakesLastHp ? _conversionArgs2 : _conversionArgs1;
         try
         {
-            var raw = _conversionMethod!.Invoke(null, new object[] { entity });
+            args[0] = entity;
+            if (_conversionTakesLastHp) args[1] = GetLastHpBoxed(uuid);
+            var raw = _conversionMethod!.Invoke(null, args);
             return raw is not null && TryUnwrap(raw, out result);
         }
         catch { result = null; return false; }
+        finally { args[0] = null!; }
     }
 
     // Detects an Il2CppInterop Nullable<T>-shaped wrapper by reflection (property checked before
@@ -293,8 +344,10 @@ internal sealed partial class EntityVitalsService
         var percentProp = percentField is null ? t.GetProperty("BloodPercent", AnyInstance) : null;
         var stageField = t.GetField("Stage", AnyInstance);
         var stageProp = stageField is null ? t.GetProperty("Stage", AnyInstance) : null;
+        var curHpField = t.GetField("curHp", AnyInstance);
+        var curHpProp = curHpField is null ? t.GetProperty("curHp", AnyInstance) : null;
 
-        var handles = new BloodFieldHandles(percentField, percentProp, stageField, stageProp);
+        var handles = new BloodFieldHandles(percentField, percentProp, stageField, stageProp, curHpField, curHpProp);
         _bloodFieldHandlesByType[t] = handles;
         DiagBloodFieldsDiscovered(t, handles);
         return handles;
@@ -343,12 +396,18 @@ internal sealed partial class EntityVitalsService
         return i < 0 ? 0 : i > 100 ? 100 : i;
     }
 
-    private static int ToInt(object? v) => v switch
+    // Enum case: since game patch v1.0.46838.0 BossBloodLogicData.Stage is the enum EBloodChangeStage
+    // (ENone=0, ESmallDrop=1, ELargeDrop=2, EAdd=3), not an int — Il2CppInterop emits a real CLR enum,
+    // so the boxed value matched no case above and Stage always read 0. Convert.ToInt32 reads the
+    // underlying value (it may box it once internally — same order of cost as the reflected GetValue
+    // that produced v; Stage is read only on a successful boss read). internal for unit coverage.
+    internal static int ToInt(object? v) => v switch
     {
         int i => i,
         long l => (int)l,
         float f => (int)f,
         double d => (int)d,
+        Enum e => Convert.ToInt32(e),
         _ => 0,
     };
 

@@ -15,10 +15,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > summary line under the version heading is also repo-only.
 
 ## [Unreleased]
-_**2.42.0** (minor, in progress) — every facial expression. Adds `IPosing.AllExpressions` and `ExpressionInfo.Kind` (Abstractions 2.42.0): every face in the game's tables, unlocked or not, the photo-partner NPC faces included, for local posing. Additive (a new base interface only the framework implements; an init-only property); no plugin rebuild. Not in-game validated yet._
+_**2.42.0** (minor, in progress) — every facial expression, plus the boss HP reader fixed for game patch v1.0.46838.0. Adds `IPosing.AllExpressions` and `ExpressionInfo.Kind` (Abstractions 2.42.0): every face in the game's tables, unlocked or not, the photo-partner NPC faces included, for local posing. Additive (a new base interface only the framework implements; an init-only property); no plugin rebuild. Not in-game validated yet._
 ### Added
 - Photo mods can now offer every facial expression in the game: the ones you have not unlocked, and the game characters' own faces.
+### Fixed
+- Boss HP is read again after the latest game update, so mods that track boss health (kill detection, boss HP in replays) work again.
 ### Developer notes
+- **`IBossVitals.TryGetBlood` fixed for game patch v1.0.46838.0:** `BossBloodUtil.ConversionBloodLogicDataToViewData` gained a `long lastHp` parameter, so the old one-parameter lookup failed and `TryGetBlood` always returned false. The 2-parameter overload is now preferred (1-parameter kept as the fallback for older builds); `lastHp` is the boss's `curHp` from our previous read of that entity, like the game's own boss bar (it only picks the drop-animation stage). `stage` now reads the new `EBloodChangeStage` enum (0 none, 1 small drop, 2 large drop, 3 heal). No API change.
 - **`IPosing.AllExpressions`** (`IReadOnlyList<ExpressionInfo>`, declared on the new base interface `IExpressionCatalog` because `IPosing` is at the 8-member budget): emote-table rows with `Type` 2 (face), `IsShow != "0"` and a `FaceDataId`, in the player range 1001–1025 (`Kind = Player`, id order) then the photo-partner range 2001–2148 (`Kind = Npc`, id order). Release_4.7 tables: 25 player + 121 NPC rows (27 NPC rows are hidden). `Expressions` (unlocked, the game's order) is unchanged.
 - Read in one Lua chunk (`EmoteTableMgr.GetRow(id, true)`; no error log for gaps) on the first use that finds it, then kept. An empty answer or a failure is retried at most every 5 s, like `Expressions` (both through `ExpressionListRead`). Pure row filter in `ExpressionCatalog.Classify`.
 - **`ExpressionInfo.Kind`** (`EmoteKind`) is an init-only property, default `Player`; the positional record constructor is unchanged, so compiled callers keep working.

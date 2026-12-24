@@ -289,4 +289,98 @@ public sealed class EntityVitalsServiceTests
         Assert.True(readable.PercentReadable);
         Assert.True(readable.StageReadable);
     }
+
+    // ── Game patch v1.0.46838.0 — ConversionBloodLogicDataToViewData(ZEntity, long lastHp) ──────
+
+    private sealed class FakeEntity { }
+
+    private static class BloodUtilNewShape
+    {
+        public static object? ConversionBloodLogicDataToViewData(FakeEntity bossEntity, long lastHp) => null;
+    }
+
+    private static class BloodUtilOldShape
+    {
+        public static object? ConversionBloodLogicDataToViewData(FakeEntity bossEntity) => null;
+    }
+
+    private static class BloodUtilBothShapes
+    {
+        public static object? ConversionBloodLogicDataToViewData(FakeEntity bossEntity) => null;
+        public static object? ConversionBloodLogicDataToViewData(FakeEntity bossEntity, long lastHp) => null;
+    }
+
+    private static class BloodUtilNoMatch
+    {
+        public static object? ConversionBloodLogicDataToViewData(FakeEntity bossEntity, int wrong) => null;
+    }
+
+    [Fact]
+    public void FindConversionMethod_NewTwoParamShape_ResolvesWithLastHp()
+    {
+        var m = EntityVitalsService.FindConversionMethod(typeof(BloodUtilNewShape), typeof(FakeEntity), out var takesLastHp);
+        Assert.NotNull(m);
+        Assert.True(takesLastHp);
+        Assert.Equal(2, m!.GetParameters().Length);
+    }
+
+    [Fact]
+    public void FindConversionMethod_OldOneParamShape_FallsBack()
+    {
+        var m = EntityVitalsService.FindConversionMethod(typeof(BloodUtilOldShape), typeof(FakeEntity), out var takesLastHp);
+        Assert.NotNull(m);
+        Assert.False(takesLastHp);
+        Assert.Single(m!.GetParameters());
+    }
+
+    [Fact]
+    public void FindConversionMethod_BothShapes_PrefersTwoParam()
+    {
+        var m = EntityVitalsService.FindConversionMethod(typeof(BloodUtilBothShapes), typeof(FakeEntity), out var takesLastHp);
+        Assert.True(takesLastHp);
+        Assert.Equal(2, m!.GetParameters().Length);
+    }
+
+    [Fact]
+    public void FindConversionMethod_NoMatchingShape_ReturnsNull()
+    {
+        var m = EntityVitalsService.FindConversionMethod(typeof(BloodUtilNoMatch), typeof(FakeEntity), out var takesLastHp);
+        Assert.Null(m);
+        Assert.False(takesLastHp);
+    }
+
+    // Stage became an enum (EBloodChangeStage) in the same patch — ToInt must read its value.
+    public enum FakeBloodChangeStage { ENone = 0, ESmallDrop = 1, ELargeDrop = 2, EAdd = 3 }
+
+    [Theory]
+    [InlineData(FakeBloodChangeStage.ENone, 0)]
+    [InlineData(FakeBloodChangeStage.ESmallDrop, 1)]
+    [InlineData(FakeBloodChangeStage.ELargeDrop, 2)]
+    [InlineData(FakeBloodChangeStage.EAdd, 3)]
+    public void ToInt_Enum_ReadsUnderlyingValue(FakeBloodChangeStage stage, int expected)
+        => Assert.Equal(expected, EntityVitalsService.ToInt(stage));
+
+    [Fact]
+    public void ToInt_Int_Unchanged() => Assert.Equal(2, EntityVitalsService.ToInt(2));
+
+    private struct BloodDataNewShape
+    {
+        public float BloodPercent;
+        public FakeBloodChangeStage Stage;
+        public long curHp;
+        public long maxHp;
+    }
+
+    [Fact]
+    public void ResolveBloodFields_NewShape_ResolvesCurHp()
+    {
+        var handles = NewService().ResolveBloodFields(typeof(BloodDataNewShape));
+        Assert.True(handles.PercentReadable);
+        Assert.True(handles.StageReadable);
+        Assert.True(handles.CurHpReadable);
+    }
+
+    [Fact]
+    public void ResolveBloodFields_OldShape_CurHpUnreadable()
+        => Assert.False(NewService().ResolveBloodFields(typeof(BloodDataViaFields)).CurHpReadable);
 }

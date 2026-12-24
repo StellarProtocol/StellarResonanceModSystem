@@ -12,7 +12,7 @@ namespace Stellar.Infrastructure.Game;
 
 /// <summary>
 /// Reads boss HP (blood percent + stage) by entity id via the SAME merged per-entity store the
-/// game's own boss bar reads — <c>Panda.ZUi.BossBloodUtil.ConversionBloodLogicDataToViewData(ZEntity)</c>
+/// game's own boss bar reads — <c>Panda.ZUi.BossBloodUtil.ConversionBloodLogicDataToViewData(ZEntity[, long lastHp])</c>
 /// — instead of the combat wire's lossy <c>AttrCollection</c> mirror. Mirrors
 /// <see cref="EntityTransformsService"/>'s shape (lazily-resolved reflection handles, handle-presence
 /// retry, main-thread only): <c>ZSingleton&lt;ZEntityMgr&gt;.Instance</c> → <c>IsEntityExist</c>/
@@ -53,8 +53,17 @@ internal sealed partial class EntityVitalsService : IBossVitals
     // loaded yet) retries on the next call (mirrors EntityTransformsService's I-1).
     private PropertyInfo? _mgrInstanceProperty;  // ZUtil.ZSingleton<ZEntityMgr>.Instance
     private MethodInfo?   _getEntityMethod;      // ZEntityMgr.GetEntity(long uuid) → ZEntity
-    private MethodInfo?   _conversionMethod;     // BossBloodUtil.ConversionBloodLogicDataToViewData(ZEntity) → Nullable<BossBloodLogicData>
+    private MethodInfo?   _conversionMethod;     // BossBloodUtil.ConversionBloodLogicDataToViewData(ZEntity[, long lastHp]) → Nullable<BossBloodLogicData>
+    private bool          _conversionTakesLastHp; // true on game builds ≥ v1.0.46838.0 (the (ZEntity, long) overload)
     private PropertyInfo? _isBossProperty;       // ZEntity.IsBoss → bool
+
+    // Reused Invoke argument arrays (main-thread only) + per-entity lastHp for the 2-param overload —
+    // see TryReadLiveResult/RememberCurHp in EntityVitalsService.Reflection.cs. _lastHpBoxed holds the
+    // boxed long curHp from our previous read of that id; guarded by _cacheLock, cleared with _cache.
+    private static readonly object BoxedZeroHp = 0L;
+    private readonly object[] _conversionArgs1 = new object[1];
+    private readonly object[] _conversionArgs2 = new object[2];
+    private readonly Dictionary<long, object> _lastHpBoxed = new();
 
     // _isEntityExistMethod/_isEntityActiveMethod are MANDATORY for any live read (I3 review fix — see
     // IsLive in EntityVitalsService.Reflection.cs): unresolved means the whole tap stays inert rather
@@ -166,6 +175,7 @@ internal sealed partial class EntityVitalsService : IBossVitals
         lock (_cacheLock)
         {
             _cache.Clear();
+            _lastHpBoxed.Clear();
             _dirty.Clear();
             _watcherTokens.Clear();
             _trampolines.Clear();
