@@ -398,6 +398,8 @@ public sealed partial class BootstrapPlugin
         // gate disables, so they keep working; the per-tick re-assert releases it on edit-exit).
         if (_keyboardGate != null)
             _keyboardGate.SetSuppressed((_windowService?.AnyFieldFocused ?? false) || (_inputShield?.KeyboardBlocked ?? false) || (_layoutEditor?.IsEditing ?? false));
+        // ...which also kills the game's Alt "show mouse", so edit mode shows the cursor itself (game show-mouse key).
+        _layoutEditCursor?.Tick(_layoutEditor?.IsEditing ?? false, _clientState?.IsWorldActive ?? false);
         _hotkeysCapturePoll?.Invoke();   // uGUI Hotkeys panel key capture (no-op unless a cell is capturing)
         _themeEditorPoll?.Invoke();      // uGUI Themes colour-editor drag-release flush (no-op unless editing)
     }

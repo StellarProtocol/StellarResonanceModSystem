@@ -21,6 +21,8 @@ public sealed partial class BootstrapPlugin
         // The uGUI launcher tears down with the window canvas (WindowService.DisposeAll below); its icon
         // textures are reclaimed by WindowToken.DisposeNativeTextures on destroy.
         // uGUI interactive window toolkit (SP1): destroy mounted windows, unhook theme rebake, drop canvas.
+        // Never leave the game cursor forced on: drop the layout-edit show-mouse key if edit mode was on at teardown.
+        _layoutEditCursor?.Dispose();
         _windowService?.DisposeAll();
         if (_windowRenderer != null && _namedTheme != null) _namedTheme.ActiveChanged -= _windowRenderer.InvalidateTheme;
         _windowRenderer?.Shutdown();
