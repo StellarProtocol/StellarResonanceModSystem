@@ -17,8 +17,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [2.41.0] - 2026-12-24
 _**2.41.0** (minor) — the photo scene survives the game's camera mode, and new modules show without relogging. Opening the game's own Camera Mode now closes only the free camera, the freeze and the input shield; poses, copies, summons, lights and hidden players stay. `IInventory.GetModules` now reads modules live, so modules gained mid-session appear within seconds. No API change, no plugin rebuild. In-game validated 2026-12-23._
 ### Changed
-- Opening the game's own Camera Mode no longer undoes your photo scene: posed people, copies, summoned players, photo lights and the people you hid all stay. Only the free camera and the scene freeze close.
-- The game still resets your own character's pose when its Camera Mode closes, so pick that pose again afterwards.
+- Opening the game's own Camera Mode no longer undoes your photo scene: posed people, copies, summoned players, photo lights and the people you hid all stay. Only the free camera and the scene freeze close. The game itself still resets your own character's pose when Camera Mode closes.
 ### Fixed
 - Modules you get while playing now show up in mod tools within a few seconds, without logging out and back in.
 ### Developer notes
