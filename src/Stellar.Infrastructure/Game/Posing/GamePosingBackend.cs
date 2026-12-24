@@ -79,6 +79,8 @@ internal sealed partial class GamePosingBackend : IPosingBackend
 
     public IReadOnlyList<ExpressionInfo> ReadExpressions() => _calls.Lua.Expressions();
 
+    public IReadOnlyList<ExpressionInfo> ReadAllExpressions() => _calls.Lua.AllExpressions();
+
     public int MemberLimit() => _calls.Lua.MemberLimit();
 
     /// <summary>Never throws: a failure is <c>loaded(false)</c> + <see cref="DeadPoseModel.Instance"/> (holds no member slot), with whatever the failed open had made

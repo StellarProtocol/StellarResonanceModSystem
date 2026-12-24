@@ -38,8 +38,16 @@ internal interface IPosedModelSource
     object? PosedModel(long uuid);
 }
 
+/// <summary>The whole face catalogue (<c>IPosing.AllExpressions</c>, 2.42.0). A base of <see cref="IPosingBackend"/>, which is
+/// at the interface-size budget (STELLAR0005).</summary>
+internal interface IExpressionCatalogSource
+{
+    /// <summary>Every face in the emote table (<c>ExpressionCatalog</c>), unlocked or not; empty until the Lua VM can answer.</summary>
+    IReadOnlyList<ExpressionInfo> ReadAllExpressions();
+}
+
 /// <summary>Game side of <c>IPosing</c> (recon docs/recon/photo-posing-recon.md, runs 4–5). Main thread.</summary>
-internal interface IPosingBackend : IPosedModelSource
+internal interface IPosingBackend : IPosedModelSource, IExpressionCatalogSource
 {
     /// <summary>Self / player / NPC for a live entity; null when it is gone or is not a person.</summary>
     PersonKind? KindOf(long uuid);
@@ -48,7 +56,7 @@ internal interface IPosingBackend : IPosedModelSource
     /// local player first, then by distance. A one-shot read (allocates); never per frame.</summary>
     void People(float radius, List<PersonInfo> into);
 
-    /// <summary>The game's facial expressions; empty until the Lua VM can answer.</summary>
+    /// <summary>The unlocked facial expressions; empty until the Lua VM can answer.</summary>
     IReadOnlyList<ExpressionInfo> ReadExpressions();
 
     /// <summary>The game's photo-member limit (<c>Z.Global.PhotographTeamMemberLimit</c> as camera_member_vm reads it —

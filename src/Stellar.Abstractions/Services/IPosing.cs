@@ -18,7 +18,7 @@ namespace Stellar.Abstractions.Services;
 /// beyond it a target reports <see cref="PoseTargetState.Full"/>. While the scene freeze (<see cref="ISceneFreeze"/>) is
 /// on, posed copies and models freeze too. Main thread only.
 /// </summary>
-public interface IPosing : IPosedModels
+public interface IPosing : IPosedModels, IExpressionCatalog
 {
     /// <summary>True while the player is in the world and the scene has settled (false for about 2 s after a zone change
     /// while the game rebuilds every entity) — the only time people can be posed. Independent of the free camera.</summary>
@@ -30,7 +30,8 @@ public interface IPosing : IPosedModels
     /// <param name="radius">Search radius in metres.</param>
     IReadOnlyList<PersonInfo> NearbyPeople(float radius);
 
-    /// <summary>The game's facial expressions, in the game's order. Empty until the player is in the world.</summary>
+    /// <summary>The facial expressions the player has unlocked, in the game's order (every expression, NPC faces included:
+    /// <see cref="IExpressionCatalog.AllExpressions"/>). Empty until the player is in the world.</summary>
     IReadOnlyList<ExpressionInfo> Expressions { get; }
 
     /// <summary>The pose target for <paramref name="person"/> (the same object while it lives), or null when posing is
@@ -86,8 +87,10 @@ public interface IPoseTarget : IPosePlacement
     /// (<see cref="IPosing.TryGetCurrentAction"/>) at that point without restarting it; ignored when they do none.</summary>
     float Moment { get; set; }
 
-    /// <summary>Shows an expression (an <see cref="ExpressionInfo.Id"/>; 0 clears). With <paramref name="hold"/> it stays
-    /// until changed; without, it fades after a few seconds as in the game.</summary>
+    /// <summary>Shows an expression (an <see cref="ExpressionInfo.Id"/>; 0 clears), locally. With <paramref name="hold"/> it
+    /// stays until changed; without, it fades after a few seconds as in the game. Since 2.42.0 any id from
+    /// <see cref="IExpressionCatalog.AllExpressions"/> is accepted, unlocked or not; an <see cref="EmoteKind.Npc"/> face is
+    /// made for an NPC's head and may look different on a player. An unknown id is ignored.</summary>
     /// <param name="expressionId">Expression id, or 0 for none.</param>
     /// <param name="hold">Keep it until changed.</param>
     void SetExpression(int expressionId, bool hold);

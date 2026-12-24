@@ -50,13 +50,13 @@ public sealed record EmoteInfo(int Id, string Name, string IconPath, bool Loopin
     public EmoteKind Kind { get; init; } = EmoteKind.Player;
 }
 
-/// <summary>Whose pose an <see cref="EmoteInfo"/> is.</summary>
+/// <summary>Whose pose an <see cref="EmoteInfo"/> is, or whose face an <see cref="ExpressionInfo"/> is (2.42.0).</summary>
 public enum EmoteKind
 {
-    /// <summary>A player emote: a single-person body action of the emote wheel, unlocked or not.</summary>
+    /// <summary>A player emote: a single-person body action or a facial expression of the emote wheel, unlocked or not.</summary>
     Player = 0,
-    /// <summary>A photo-partner NPC body action (the game offers these only for its photo partners). Made for NPC bodies:
-    /// on a player it may look wrong or not play at all.</summary>
+    /// <summary>A photo-partner NPC body action or face (the game offers these only for its photo partners). Made for NPC
+    /// bodies: on a player it may look wrong or not play at all.</summary>
     Npc = 1,
 }
 
