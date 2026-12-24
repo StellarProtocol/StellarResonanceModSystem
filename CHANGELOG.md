@@ -14,6 +14,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+_**2.42.0** (minor, in progress) — every facial expression. Adds `IPosing.AllExpressions` and `ExpressionInfo.Kind` (Abstractions 2.42.0): every face in the game's tables, unlocked or not, the photo-partner NPC faces included, for local posing. Additive (a new base interface only the framework implements; an init-only property); no plugin rebuild. Not in-game validated yet._
+### Added
+- Photo mods can now offer every facial expression in the game: the ones you have not unlocked, and the game characters' own faces.
+### Developer notes
+- **`IPosing.AllExpressions`** (`IReadOnlyList<ExpressionInfo>`, declared on the new base interface `IExpressionCatalog` because `IPosing` is at the 8-member budget): emote-table rows with `Type` 2 (face), `IsShow != "0"` and a `FaceDataId`, in the player range 1001–1025 (`Kind = Player`, id order) then the photo-partner range 2001–2148 (`Kind = Npc`, id order). Release_4.7 tables: 25 player + 121 NPC rows (27 NPC rows are hidden). `Expressions` (unlocked, the game's order) is unchanged.
+- Read in one Lua chunk (`EmoteTableMgr.GetRow(id, true)`; no error log for gaps) on the first use that finds it, then kept. An empty answer or a failure is retried at most every 5 s, like `Expressions` (both through `ExpressionListRead`). Pure row filter in `ExpressionCatalog.Classify`.
+- **`ExpressionInfo.Kind`** (`EmoteKind`) is an init-only property, default `Player`; the positional record constructor is unchanged, so compiled callers keep working.
+- **`IPoseTarget.SetExpression`** accepts any id from `Expressions` or `AllExpressions`; no unlock check. The face shown is the row's own `FaceDataId` through the same calls as before, so nothing new is sent. `FacialLibraryTable` ids are a different, overlapping id space and are not used.
+
 ## [2.41.0] - 2026-12-24
 _**2.41.0** (minor) — the photo scene survives the game's camera mode, and new modules show without relogging. Opening the game's own Camera Mode now closes only the free camera, the freeze and the input shield; poses, copies, summons, lights and hidden players stay. `IInventory.GetModules` now reads modules live, so modules gained mid-session appear within seconds. No API change, no plugin rebuild. In-game validated 2026-12-23._
 ### Changed
