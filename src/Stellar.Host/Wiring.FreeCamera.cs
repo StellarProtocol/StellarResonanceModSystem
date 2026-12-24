@@ -130,7 +130,7 @@ public sealed partial class BootstrapPlugin
     /// camera mode closes only our free camera, the freeze and the shield and keeps the scene (user decision 2026-12-17,
     /// <see cref="FreeCameraReleaser.EndsScene"/>): on close it recycles only the member models it made itself
     /// (<c>CameraMemberData.ClearMemberModel</c> → <c>ZAnimActionPlayMgr.RecyclePhotoModel</c>), never our copies or
-    /// summons. Not yet validated in game.</para>
+    /// summons. In-game validated 2026-12-23.</para>
     /// <para>Scene leave releases FIRST from a PREFIX on <c>Game.OnLeaveScene</c> (<see cref="SceneLeavePrefix"/>), before
     /// the game's leave code runs, while every entity of the old scene is still alive — so the camera hand-back, the
     /// freeze's restores and the position hold's release snap (its late driver goes off with it) write only live
