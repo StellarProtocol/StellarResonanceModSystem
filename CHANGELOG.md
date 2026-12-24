@@ -15,7 +15,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > summary line under the version heading is also repo-only.
 
 ## [2.42.0] - 2026-12-25
-_**2.42.0** (minor) — every facial expression, the boss HP reader fixed for game patch v1.0.46838.0, the cursor while editing the layout, and game-region detection from the running game. Adds `IPosing.AllExpressions` and `ExpressionInfo.Kind` (Abstractions 2.42.0): every face in the game's tables, unlocked or not, the photo-partner NPC faces included, for local posing. Additive (a new base interface only the framework implements; an init-only property; new `GameRegion` values); no plugin rebuild. Expressions / boss HP / layout cursor in-game validated 2026-12-25; region detection in-game validation pending._
+_**2.42.0** (minor) — every facial expression, the boss HP reader fixed for game patch v1.0.46838.0, the cursor while editing the layout, and game-region detection from the running game. Adds `IPosing.AllExpressions` and `ExpressionInfo.Kind` (Abstractions 2.42.0): every face in the game's tables, unlocked or not, the photo-partner NPC faces included, for local posing. Additive (a new base interface only the framework implements; an init-only property; new `GameRegion` values); no plugin rebuild. All four in-game validated 2026-12-25 (region: SEA → `sea`, Global → `global`)._
 ### Added
 - Photo mods can now offer every facial expression in the game: the ones you have not unlocked, and the game characters' own faces.
 ### Fixed
