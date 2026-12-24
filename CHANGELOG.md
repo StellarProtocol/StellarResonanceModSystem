@@ -14,6 +14,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [2.42.0] - Unreleased
+_**2.42.0** (minor) — the framework asks the game which server you are on. Adds `IGameEnvironment.PublishChannel`; `Region` now comes from it. Additive; no plugin rebuild._
+### Changed
+- Stellar now knows which server you play on from the game itself, so runs can no longer be filed under the wrong server. SEA, Japan and Korea work as before. On other servers, run uploads stay off for now.
+### Developer notes
+- **Region source.** `GameEnvironmentService` latches `Panda.Core.GameContext.PublishChannel` (interop `Panda.AOT.Context`; InnerTest 0, Tencent 1, HaoPlay 2, HaoPlayNEA 3, HaoPlaySEA 4, APJ 5) on the first scene entry after login: 4 = `Sea`, 3 = `Jp`, anything else = `Unknown`. The executable-name match and the `environment.region` config override are removed; both let another region's client upload as "sea".
+- `Region` is `Unknown` until login. Read it when you need it; don't cache it in a plugin constructor.
+- **`IGameEnvironment.PublishChannel`** (`int?`): the raw value, null until known. Non-null with `Region == Unknown` = a server Stellar does not support yet.
+
 ## [2.41.0] - 2026-12-24
 _**2.41.0** (minor) — the photo scene survives the game's camera mode, and new modules show without relogging. Opening the game's own Camera Mode now closes only the free camera, the freeze and the input shield; poses, copies, summons, lights and hidden players stay. `IInventory.GetModules` now reads modules live, so modules gained mid-session appear within seconds. No API change, no plugin rebuild. In-game validated 2026-12-23._
 ### Changed

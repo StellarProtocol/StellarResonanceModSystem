@@ -1,175 +1,110 @@
 using Stellar.Abstractions.Domain;
-using Stellar.Abstractions.Services;
 using Stellar.Application.Abstractions;
 using Stellar.Application.Services;
-using System.Collections.Generic;
+using Stellar.Infrastructure.Game;
+using System;
 using Xunit;
 
 namespace Stellar.Application.Tests;
 
+/// <summary>
+/// The region comes from the game's own publish channel ONLY (owner, 2026-12-25). Another server's client was once
+/// uploaded as "sea" because the executable name and a config override decided it; neither may do so again.
+/// </summary>
 public class GameEnvironmentServiceTests
 {
-    private sealed class StubInstallInfo : IInstallInfo
+    private sealed class StubInstall : IInstallInfo
     {
-        public string? GameRootPath { get; set; }
-        public string? ExecutableName { get; set; }
+        public string? GameRootPath { get; init; }
     }
 
-    private sealed class StubConfigSection : IConfigSection
+    private sealed class StubChannel : IPublishChannelSource
     {
-        private readonly Dictionary<string, object?> _store = new();
-        public T? Get<T>(string key, T? defaultValue)
-            => _store.TryGetValue(key, out var v) && v is T t ? t : defaultValue;
-        public void Set<T>(string key, T value) => _store[key] = value;
-        public void Save() { }
-        public void SaveQuiet() { }
-        public void RemoveByPrefix(string prefix)
-        {
-            foreach (var k in new List<string>(_store.Keys))
-                if (k.StartsWith(prefix, System.StringComparison.Ordinal)) _store.Remove(k);
-        }
+        public int? Value;
+        public int Reads;
+        public int? Read() { Reads++; return Value; }
     }
 
-    private const string SeaRoot = "/opt/game/BlueProtocol2/drive_c/Star/StarLauncher/game/release_2.11/game_mini";
+    private static GameEnvironmentService Make(StubChannel channel, string? root = null)
+        => new(new StubInstall { GameRootPath = root }, channel);
 
-    [Fact]
-    public void SeaExecutable_DetectsSea()
+    [Theory]
+    [InlineData(4, GameRegion.Sea, "sea")]
+    [InlineData(3, GameRegion.Jp, "jp")]
+    [InlineData(1, GameRegion.Unknown, "unknown")]   // Tencent (China)
+    [InlineData(2, GameRegion.Unknown, "unknown")]   // HaoPlay
+    [InlineData(5, GameRegion.Unknown, "unknown")]   // APJ
+    [InlineData(6, GameRegion.Unknown, "unknown")]   // a channel added by a later patch
+    public void Channel_decides_the_region(int channel, GameRegion region, string code)
     {
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            new StubConfigSection());
-        Assert.Equal(GameRegion.Sea, svc.Region);
-        Assert.Equal("sea", svc.RegionCode);
-    }
-
-    // Regression: the Steam SEA build's process exe is StarSEA_STEAM.exe (confirmed
-    // 2026-08-07 — reported as region Unknown → uploads withheld). Prefix matching on
-    // "StarSEA" resolves it to SEA without a per-channel row. See UnknownExecutable_*
-    // below, which pins that the prefix does NOT over-match an unrelated exe.
-    [Fact]
-    public void SteamSeaExecutable_DetectsSea()
-    {
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA_STEAM.exe" },
-            new StubConfigSection());
-        Assert.Equal(GameRegion.Sea, svc.Region);
-        Assert.Equal("sea", svc.RegionCode);
-        Assert.Equal("install-marker", svc.RegionSource);
-    }
-
-    // Real JP install layout (owner's machine, 2026-07-11): Windows path, same
-    // StarLauncher/release_<ver>/game_mini shape as SEA, executable StarASIA.exe.
-    private const string JpRoot = @"E:\bpsr\StarLauncher\game\release_2.11\game_mini";
-
-    [Fact]
-    public void JpExecutable_DetectsJp()
-    {
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = JpRoot, ExecutableName = "StarASIA.exe" },
-            new StubConfigSection());
-        Assert.Equal(GameRegion.Jp, svc.Region);
-        Assert.Equal("jp", svc.RegionCode);
+        var svc = Make(new StubChannel { Value = channel });
+        Assert.True(svc.TryResolve());
+        Assert.Equal(region, svc.Region);
+        Assert.Equal(code, svc.RegionCode);
+        Assert.Equal(channel, svc.PublishChannel);
     }
 
     [Fact]
-    public void JpInstallPath_ParsesGameVersion_FromWindowsPath()
+    public void Before_the_game_is_read_nothing_is_guessed()
     {
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = JpRoot, ExecutableName = "StarASIA.exe" },
-            new StubConfigSection());
-        Assert.Equal("2.11", svc.GameVersion);
-    }
-
-    [Fact]
-    public void UnknownExecutable_DetectsUnknown()
-    {
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = "/somewhere/else", ExecutableName = "Game.exe" },
-            new StubConfigSection());
+        var channel = new StubChannel { Value = 4 };
+        var svc = Make(channel);
         Assert.Equal(GameRegion.Unknown, svc.Region);
-        Assert.Equal("unknown", svc.RegionCode);
+        Assert.Null(svc.PublishChannel);
+        Assert.Equal(0, channel.Reads);   // getters never touch the game (they run on upload threads)
     }
 
-    [Fact]
-    public void NullInstallFacts_DetectsUnknown_NeverThrows()
+    [Theory]
+    [InlineData(null)]   // unreadable
+    [InlineData(0)]      // the game has not set it yet
+    public void Not_ready_stays_unknown_and_is_retried(int? early)
     {
-        var svc = new GameEnvironmentService(new StubInstallInfo(), new StubConfigSection());
-        Assert.Equal(GameRegion.Unknown, svc.Region);
-        Assert.Equal("unknown", svc.GameVersion);
-    }
-
-    [Fact]
-    public void ConfigOverride_WinsOverDetection()
-    {
-        var section = new StubConfigSection();
-        section.Set("region", "jp");
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            section);
-        Assert.Equal(GameRegion.Jp, svc.Region);
-        Assert.Equal("jp", svc.RegionCode);
-    }
-
-    [Fact]
-    public void InvalidConfigOverride_FallsBackToDetection()
-    {
-        var section = new StubConfigSection();
-        section.Set("region", "mars");
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            section);
+        var channel = new StubChannel { Value = early };
+        var svc = Make(channel);
+        Assert.False(svc.TryResolve());
+        Assert.Null(svc.PublishChannel);
+        channel.Value = 4;
+        Assert.True(svc.TryResolve());
         Assert.Equal(GameRegion.Sea, svc.Region);
     }
 
     [Fact]
-    public void GameVersion_ParsedFromReleaseSegment()
+    public void Once_known_it_never_changes_in_a_session()
     {
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            new StubConfigSection());
-        Assert.Equal("2.11", svc.GameVersion);
-    }
-
-    [Fact]
-    public void ConfigOverride_IsCaseInsensitive()
-    {
-        var section = new StubConfigSection();
-        section.Set("region", "JP");
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            section);
-        Assert.Equal(GameRegion.Jp, svc.Region);
-    }
-
-    [Fact]
-    public void ValidConfigOverride_RegionSourceIsConfig()
-    {
-        var section = new StubConfigSection();
-        section.Set("region", "jp");
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            section);
-        Assert.Equal("config", svc.RegionSource);
-    }
-
-    [Fact]
-    public void InvalidConfigOverride_RegionSourceIsInstallMarker()
-    {
-        var section = new StubConfigSection();
-        section.Set("region", "mars");
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            section);
+        var channel = new StubChannel { Value = 4 };
+        var svc = Make(channel);
+        svc.TryResolve();
+        channel.Value = 3;
+        Assert.False(svc.TryResolve());
         Assert.Equal(GameRegion.Sea, svc.Region);
-        Assert.Equal("install-marker", svc.RegionSource);
+        Assert.Equal(1, channel.Reads);
     }
 
-    [Fact]
-    public void NoOverride_RegionSourceIsInstallMarker()
+    [Theory]
+    [InlineData("/opt/game/BlueProtocol2/drive_c/Star/StarLauncher/game/release_2.11/game_mini", "2.11")]
+    [InlineData(@"E:\bpsr\StarLauncher\game\release_2.11\game_mini", "2.11")]
+    [InlineData("/steam/no-release-dir", "unknown")]
+    [InlineData(null, "unknown")]
+    public void Game_version_is_parsed_from_the_install_path(string? root, string version)
+        => Assert.Equal(version, Make(new StubChannel(), root).GameVersion);
+
+    private sealed class Types : IGameTypeRegistry
     {
-        var svc = new GameEnvironmentService(
-            new StubInstallInfo { GameRootPath = SeaRoot, ExecutableName = "StarSEA.exe" },
-            new StubConfigSection());
-        Assert.Equal("install-marker", svc.RegionSource);
+        private readonly Type? _type;
+        public Types(Type? type) => _type = type;
+        public Type? FindType(string fullName) => fullName == "Panda.Core.GameContext" ? _type : null;
+    }
+
+    private enum Channel { InnerTest, Tencent, HaoPlay, HaoPlayNEA, HaoPlaySEA }
+    private static class GameContext { public static Channel PublishChannel => Channel.HaoPlaySEA; }
+    private static class Broken { public static Channel PublishChannel => throw new InvalidOperationException(); }
+
+    [Fact]
+    public void Reader_reads_the_game_enum_and_never_throws()
+    {
+        Assert.Equal(4, new PublishChannelReader(new Types(typeof(GameContext))).Read());
+        Assert.Null(new PublishChannelReader(new Types(typeof(Broken))).Read());
+        Assert.Null(new PublishChannelReader(new Types(typeof(string))).Read());
+        Assert.Null(new PublishChannelReader(new Types(null)).Read());
     }
 }

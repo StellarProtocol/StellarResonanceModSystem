@@ -7,66 +7,57 @@ using Stellar.Application.Abstractions;
 namespace Stellar.Application.Services;
 
 /// <summary>
-/// Detects the game region + version once at construction from install markers
-/// supplied by the <see cref="IInstallInfo"/> outbound port. The framework
-/// config override (section <c>environment</c>, key <c>region</c> =
-/// <c>"sea"</c> | <c>"jp"</c>) wins over detection. Values are latched —
-/// never re-read during the session. Never throws: unmatched installs yield
-/// <see cref="GameRegion.Unknown"/> / <c>"unknown"</c>.
+/// The region comes from the game's own publish channel (<see cref="IPublishChannelSource"/>), never from the
+/// executable's name or a setting: a client of another region was once uploaded as "sea" on the strength of those.
+/// <see cref="GameRegion.Unknown"/> until <see cref="TryResolve"/> has read it, and for good on a server that is not
+/// supported yet; upload plugins withhold in both cases. Latched once read. Never throws.
 /// </summary>
 internal sealed class GameEnvironmentService : IGameEnvironment
 {
-    // Install marker table: executable-name PREFIX → region. Matched with StartsWith so
-    // every distribution channel of a regional client resolves off ONE row: StarLauncher
-    // (`StarSEA.exe` / `StarASIA.exe`) and Steam (`StarSEA_STEAM.exe`, confirmed 2026-08-07 —
-    // SEA client, flat install dir with doorstop/winhttp inject) both match, as would any
-    // future store build (`StarSEA_EPIC.exe`, …). The regional prefix is authoritative:
-    // "StarSEA*" = SEA, "StarASIA*" = JP. An exe matching neither prefix detects as Unknown,
-    // which fails SAFE (boot log says so, upload plugins withhold, `environment.region`
-    // config overrides). NOTE: the Steam build's dir has no `release_<ver>` segment, so
-    // GameVersion parses to "unknown" there — cosmetic only, not gated on for uploads.
-    private static readonly (string ExePrefix, GameRegion Region)[] ExeMarkers =
+    // Panda.Core.EPublishChannel: InnerTest 0, Tencent 1, HaoPlay 2, HaoPlayNEA 3, HaoPlaySEA 4, APJ 5.
+    // 0 is also what the game reports before it has loaded its context, so it counts as "not known yet".
+    private const int ChannelUnset = 0;
+    private const int ChannelNorthEastAsia = 3;
+    private const int ChannelSouthEastAsia = 4;
+
+    private readonly IPublishChannelSource _source;
+
+    // Written once on the main thread, read from upload threads. 0 = not read yet (int, so reads are atomic).
+    private volatile int _channel = ChannelUnset;
+
+    public GameEnvironmentService(IInstallInfo install, IPublishChannelSource source)
     {
-        ("StarSEA",  GameRegion.Sea),
-        ("StarASIA", GameRegion.Jp),
-    };
-
-    public GameRegion Region { get; }
-    public string RegionCode { get; }
-    public string GameVersion { get; }
-
-    /// <summary>Where <see cref="Region"/> came from: "config" (valid override honored) or "install-marker" (detection, incl. no-match Unknown).</summary>
-    public string RegionSource { get; }
-
-    public GameEnvironmentService(IInstallInfo install, IConfigSection environmentSection)
-    {
-        (Region, RegionSource) = ResolveRegion(install, environmentSection);
-        RegionCode = Region switch
-        {
-            GameRegion.Sea => "sea",
-            GameRegion.Jp  => "jp",
-            _              => "unknown",
-        };
+        _source = source;
         GameVersion = ParseGameVersion(install.GameRootPath) ?? "unknown";
     }
 
-    private static (GameRegion Region, string Source) ResolveRegion(IInstallInfo install, IConfigSection section)
+    public GameRegion Region => _channel switch
     {
-        var overrideCode = section.Get<string>("region", null);
-        if (string.Equals(overrideCode, "sea", StringComparison.OrdinalIgnoreCase)) return (GameRegion.Sea, "config");
-        if (string.Equals(overrideCode, "jp",  StringComparison.OrdinalIgnoreCase)) return (GameRegion.Jp, "config");
+        ChannelSouthEastAsia => GameRegion.Sea,
+        ChannelNorthEastAsia => GameRegion.Jp,
+        _                    => GameRegion.Unknown,
+    };
 
-        var exe = install.ExecutableName;
-        if (exe is not null)
-        {
-            foreach (var (prefix, region) in ExeMarkers)
-                if (exe.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    return (region, "install-marker");
-        }
-        return (GameRegion.Unknown, "install-marker");
+    public string RegionCode => Region switch
+    {
+        GameRegion.Sea => "sea",
+        GameRegion.Jp  => "jp",
+        _              => "unknown",
+    };
+
+    public int? PublishChannel => _channel == ChannelUnset ? null : _channel;
+
+    public string GameVersion { get; }
+
+    /// <summary>Reads the channel unless it is already latched. Main thread. True only on the call that latched it.</summary>
+    public bool TryResolve()
+    {
+        if (_channel != ChannelUnset) return false;
+        _channel = _source.Read() ?? ChannelUnset;
+        return _channel != ChannelUnset;
     }
 
-    /// <summary>Parses the <c>release_&lt;ver&gt;</c> segment of the SEA install path. Null when absent (JP rule lands with Task 4).</summary>
+    /// <summary>Parses the <c>release_&lt;ver&gt;</c> segment of the install path. Null when absent (Steam installs have none).</summary>
     private static string? ParseGameVersion(string? gameRootPath)
     {
         if (string.IsNullOrEmpty(gameRootPath)) return null;

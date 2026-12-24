@@ -208,7 +208,7 @@ public sealed partial class BootstrapPlugin : BasePlugin
 
         BuildCoreServices(log, typeRegistry);
         var configFactory = BuildConfigServices(log);
-        BuildGameEnvironment(log);
+        BuildGameEnvironment(log, typeRegistry);
         // B-04: theme stack first (NamedThemeService ctor is first inside BuildThemeAndColorStack)
         BuildThemeAndColorStack(log);
         BuildInputAndLayoutServices(log);

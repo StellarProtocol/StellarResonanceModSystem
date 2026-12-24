@@ -46,6 +46,7 @@ public sealed partial class BootstrapPlugin
             _clientState?.RaisePhase(Stellar.Abstractions.Domain.GamePhase.World);
             Log.LogInfo("[Ticker] tick gate cleared (in-world) — resuming framework tick");
         }
+        if (_loggedIn) ResolveGameRegion();   // before SceneChanged, so its subscribers already see the region
         var sceneName = args.Length > 0 ? args[0]?.ToString() : null;
         _clientState!.RaiseSceneChanged(sceneName);
         // Entering a scene is the signal that the live CharDataComponent has

@@ -19,7 +19,7 @@ public static class FrameworkVersion
     /// <summary>
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
-    /// 2.41.0 (runtime-only, no API change): the game's camera mode no longer ends the photo scene, and <c>IInventory.GetModules</c> reads modules live from the game's Lua mirror (no relog for new modules).
+    /// 2.42.0 adds <c>IGameEnvironment.PublishChannel</c> and reads the region from the game itself instead of the executable name; the <c>environment.region</c> override is gone. 2.41.0 (runtime-only, no API change): the game's camera mode no longer ends the photo scene, and <c>IInventory.GetModules</c> reads modules live from the game's Lua mirror (no relog for new modules).
     /// 2.40.0 adds <c>SummonOptions.ShowWeapon</c>: keep a summon's weapon drawn (default off = hidden, as before); additive (init property).
     /// 2.39.0 adds <c>MeterRowElement.ReserveNameBadge</c> + <c>MeterRowData.NameBadge</c>/<c>NameBadgeUv</c>: an opt-in fixed slot right after a meter row's name for a small badge (e.g. a teammate head mark); additive (init property + struct fields).
     /// 2.38.0 adds <c>VisibilityLayers.StellarHud</c>: hide only HUD-category Stellar windows (additive enum bit; older frameworks ignore it); it also adds <c>LiveBoxElement</c> (a box that re-lays-out/redraws only itself), <c>IPosing.PosedModel</c> (a posed copy's game model), <c>IPosePlacement</c> on every pose target (<c>SetPlacement</c> / keep-the-copy <c>ResetPose</c> / <c>IsCopy</c>; a placement on you makes a copy of you),<c>ISummons</c> (summon an absent player; <c>ISummoned.Portrait</c>) and <c>ComboRow</c> Picture / Tag / OnAction (portrait, chip and ✕ button per list row).
@@ -496,5 +496,5 @@ public static class FrameworkVersion
     /// lookup (periodic freeze); 1.4.0 added <c>IWindowControl.SetVisiblePersist</c>
     /// plus the native-UI grab-box / cutscene-reposition fixes.
     /// </summary>
-    public const string Value = "2.41.0";
+    public const string Value = "2.42.0";
 }
