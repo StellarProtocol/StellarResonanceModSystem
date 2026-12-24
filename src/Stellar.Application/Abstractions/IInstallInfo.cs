@@ -11,6 +11,6 @@ internal interface IInstallInfo
     /// <summary>Absolute game root directory (BepInEx <c>Paths.GameRootPath</c>), or null when unavailable.</summary>
     string? GameRootPath { get; }
 
-    /// <summary>File name of the game executable (e.g. <c>"StarSEA.exe"</c>), or null when unavailable.</summary>
+    /// <summary>File name of the game executable (e.g. <c>"StarSEA.exe"</c>), or null when unavailable. Logged for diagnostics only — never used to decide the region.</summary>
     string? ExecutableName { get; }
 }

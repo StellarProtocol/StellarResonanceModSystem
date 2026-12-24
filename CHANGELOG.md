@@ -14,6 +14,17 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+_Region detection now asks the running game which release it is, instead of guessing from the executable name. Global, CN and TW clients are recognised; a client that can't be identified reports "unknown" rather than SEA._
+### Fixed
+- Mod tools now recognise which game release you are playing (SEA, Japan, Global and others) from the game itself, so data such as uploaded combat logs is tagged with the right region. Previously a Global client could be treated as SEA.
+### Developer notes
+- **`IGameEnvironment.Region` source changed.** It is now decided from `Panda.Core.GameContext.PublishChannel` (1 CN, 2 TW, 3 JP, 4 SEA, 5 Global; anything else Unknown), cross-checked against Lua `Z.SDKLogin.GetPlatform()` (1 CN, 3 TW, 4 Global, 5 JP, 6 SEA). Both agree → that region; they disagree → `Unknown`; only one readable → that one. Live-confirmed: SEA StarLauncher and Steam 4/6, JP 3/5, Global 5/4 (CN/TW inferred from enum names).
+- **Removed:** the exe-name prefix detection (`StarSEA*` / `StarASIA*`) and the `environment.region` framework-config override. The config key is no longer read; nothing defaults to SEA.
+- **Timing:** neither signal is readable at plugin load, so the region is `Unknown` / `"unknown"` until detection is final (usually by the title screen), then latched for the session. Detection runs on the un-gated host beat at most once a second (final when both signals are read, after 10 attempts with Lua ready, or after ~60 s with only the channel). Read `Region` at use time (e.g. upload), not once at plugin load. Readable from any thread.
+- `GameRegion` gains `Global = 3`, `Cn = 4`, `Tw = 5` (additive). `RegionCode` wire forms: `sea`, `jp`, `global`, `cn`, `tw`, `unknown`. Upload servers that allowlist `sea|jp` will reject `global` until they accept it.
+- Boot log: `[Stellar] region detection pending (process=…) version=…`, then exactly one `[Stellar] region=<code> via <publishChannel|platform|mismatch|none> (publishChannel=…, platform=…, process=…) version=…` line. `GameVersion` (the `release_<ver>` path segment) is unchanged.
+
 ## [2.41.0] - 2026-12-24
 _**2.41.0** (minor) — the photo scene survives the game's camera mode, and new modules show without relogging. Opening the game's own Camera Mode now closes only the free camera, the freeze and the input shield; poses, copies, summons, lights and hidden players stay. `IInventory.GetModules` now reads modules live, so modules gained mid-session appear within seconds. No API change, no plugin rebuild. In-game validated 2026-12-23._
 ### Changed
