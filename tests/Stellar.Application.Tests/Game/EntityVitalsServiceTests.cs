@@ -10,11 +10,11 @@ namespace Stellar.Application.Tests.Game;
 /// <summary>
 /// Off-game safety contract + pure-logic tests for <see cref="EntityVitalsService"/>
 /// (2026-08-26 raid-bosshp-capture-design § decision 2). The real service requires a live IL2CPP game
-/// process (reflects <c>Panda.ZGame.ZEntityMgr</c> / <c>Panda.ZUi.BossBloodUtil</c>) — mirrors
+/// process (reflects <c>Panda.ZGame.ZEntityMgr</c> / <c>Panda.ZGame.ZEntity.GetAttr&lt;long&gt;</c>) — mirrors
 /// <c>EntityTransformsServiceContractTests</c>/<c>EntityTransformsFallbackTests</c>: an off-game
 /// <see cref="IGameTypeRegistry"/> stub (returns null for every type) pins the defensive contract,
-/// and <see cref="EntityVitalsService.ToPercentInt"/> — the one piece of genuinely pure logic in the
-/// service — gets its own direct coverage.
+/// and the pure pieces (<see cref="EntityVitalsService.TryComputePercent"/>, the GetAttr&lt;long&gt;
+/// resolve + bind over plain C# doubles) get direct coverage.
 /// </summary>
 public sealed class EntityVitalsServiceTests
 {
@@ -92,201 +92,106 @@ public sealed class EntityVitalsServiceTests
         svc.Tick();
     }
 
-    // ── ToPercentInt (pure) ────────────────────────────────────────────────────
-    // UNVERIFIED headless whether BossBloodLogicData.BloodPercent ships 0..100 or 0..1 — see the
-    // method's own doc. Pins the chosen normalization + clamp behavior either way.
+    // ── TryComputePercent (pure) — HP attrs → whole percent ───────────────────
+    // Game patch v1.0.46838.0: boss HP comes from ZEntity.GetAttr<long>(AttrHp/AttrMaxHp) now, not the
+    // BossBloodLogicData struct. 0 is reserved for death / non-observation.
 
     [Theory]
-    [InlineData(0.5f, 50)]
-    [InlineData(1f, 100)]    // boundary: exactly 1 treated as a fraction
-    [InlineData(0.0f, 0)]
-    [InlineData(37f, 37)]    // already-percent form (> 1)
-    [InlineData(100f, 100)]
-    [InlineData(150f, 100)]  // clamp above 100
-    [InlineData(-5f, 0)]     // clamp below 0
-    public void ToPercentInt_NormalizesFractionOrPercentAndClamps(float raw, int expected)
+    [InlineData(500L, 1000L, 50)]
+    [InlineData(1000L, 1000L, 100)]
+    [InlineData(995L, 1000L, 100)]   // 99.5 rounds away from zero
+    [InlineData(1234L, 10000L, 12)]
+    [InlineData(1500L, 1000L, 100)]  // hp above max (attrs out of sync) clamps
+    public void TryComputePercent_RoundsAndClamps(long hp, long maxHp, int expected)
     {
-        Assert.Equal(expected, EntityVitalsService.ToPercentInt(raw));
+        Assert.True(EntityVitalsService.TryComputePercent(hp, maxHp, out var pct));
+        Assert.Equal(expected, pct);
     }
 
-    // ── ToFloat (pure) — field-failure fix, sea/WwLG5Bq4ni point 4 ────────────
-    // Must distinguish "unconvertible" from a genuine 0.0 reading — the OLD version defaulted both to
-    // 0f, which is exactly what let a masked read report a false 0%.
-
-    [Fact]
-    public void ToFloat_Float_Converts() => Assert.Equal(0.5f, EntityVitalsService.ToFloat(0.5f));
-
-    [Fact]
-    public void ToFloat_Double_Converts() => Assert.Equal(3.5f, EntityVitalsService.ToFloat(3.5d));
-
-    [Fact]
-    public void ToFloat_Int_Converts() => Assert.Equal(7f, EntityVitalsService.ToFloat(7));
-
-    [Fact]
-    public void ToFloat_Long_Converts() => Assert.Equal(9f, EntityVitalsService.ToFloat(9L));
-
-    [Fact]
-    public void ToFloat_Null_ReturnsNull_NotZero() => Assert.Null(EntityVitalsService.ToFloat(null));
-
-    [Fact]
-    public void ToFloat_UnconvertibleObject_ReturnsNull_NotZero() => Assert.Null(EntityVitalsService.ToFloat(new object()));
-
-    // ── GetOrResolveNullableHandles / TryUnwrap — the unwrap-decision seam ────
-    // Field-failure fix, sea/WwLG5Bq4ni point 1: Il2CppInterop's generated Nullable<T> wrapper is a
-    // REAL non-null object even when HasValue=false — pure reflection over plain C# test doubles
-    // shaped the same way (no IL2Cpp needed; the detection/unwrap logic is generic).
-
-    private sealed class WrapperViaProperties
+    [Theory]
+    [InlineData(1L, 1000L)]          // 0.1% must not read as a kill
+    [InlineData(4L, 1000L)]          // 0.4% rounds to 0 → floor 1
+    [InlineData(1L, long.MaxValue)]
+    public void TryComputePercent_LivingBossNeverReportsZero(long hp, long maxHp)
     {
-        public bool HasValue { get; set; }
-        public object? Value { get; set; }
+        Assert.True(EntityVitalsService.TryComputePercent(hp, maxHp, out var pct));
+        Assert.Equal(1, pct);
     }
 
-    private sealed class WrapperViaFields
+    [Theory]
+    [InlineData(0L, 1000L)]
+    [InlineData(-5L, 1000L)]
+    public void TryComputePercent_ZeroOrNegativeHp_IsZeroObservation(long hp, long maxHp)
     {
-        public bool HasValue;
-        public object? Value;
+        Assert.True(EntityVitalsService.TryComputePercent(hp, maxHp, out var pct));
+        Assert.Equal(0, pct);
     }
 
-    private sealed class NotAWrapperShape
+    [Theory]
+    [InlineData(500L, 0L)]
+    [InlineData(500L, -1L)]
+    [InlineData(0L, 0L)]
+    public void TryComputePercent_NoMaxHp_IsNoObservation(long hp, long maxHp)
     {
-        public int Unrelated;
+        Assert.False(EntityVitalsService.TryComputePercent(hp, maxHp, out var pct));
+        Assert.Equal(0, pct);
     }
 
-    [Fact]
-    public void GetOrResolveNullableHandles_PropertyShape_DetectsWrapper()
+    // ── FindGetAttrLongMethod / BindGetAttrLong — the typed GetAttr<long> seam ──
+    // Plain C# doubles shaped like ZEntity's overload set (dump: GetAttr<T>(EAttrType, bool) plus
+    // uint / other-enum overloads that must NOT be picked).
+
+    public enum FakeAttrType { AttrHp = 11310, AttrMaxHp = 11320 }
+    public enum FakeAttrLocalType { Other = 1 }
+
+    public sealed class FakeEntity
     {
-        var handles = NewService().GetOrResolveNullableHandles(typeof(WrapperViaProperties));
-        Assert.True(handles.IsNullableWrapper);
-        Assert.NotNull(handles.HasValueProperty);
-        Assert.NotNull(handles.ValueProperty);
-        Assert.Null(handles.HasValueField);
-        Assert.Null(handles.ValueField);
+        public long Hp = 777;
+        public long MaxHp = 1000;
+        public bool LastCheckInherit;
+
+        public T GetAttr<T>(uint attrIndex) => default!;
+        public T GetAttr<T>(FakeAttrLocalType attrType) => default!;
+        public T GetAttr<T>(FakeAttrType attrType, bool checkInherit = true)
+        {
+            LastCheckInherit = checkInherit;
+            object v = attrType == FakeAttrType.AttrHp ? Hp : attrType == FakeAttrType.AttrMaxHp ? MaxHp : 0L;
+            return (T)v;
+        }
     }
 
     [Fact]
-    public void GetOrResolveNullableHandles_FieldShape_DetectsWrapperViaFieldFallback()
+    public void FindGetAttrLongMethod_PicksEnumBoolOverload_ClosedOverLong()
     {
-        var handles = NewService().GetOrResolveNullableHandles(typeof(WrapperViaFields));
-        Assert.True(handles.IsNullableWrapper);
-        Assert.NotNull(handles.HasValueField);
-        Assert.NotNull(handles.ValueField);
+        var m = EntityVitalsService.FindGetAttrLongMethod(typeof(FakeEntity), typeof(FakeAttrType));
+        Assert.NotNull(m);
+        Assert.Equal(typeof(long), m!.ReturnType);
+        var ps = m.GetParameters();
+        Assert.Equal(2, ps.Length);
+        Assert.Equal(typeof(FakeAttrType), ps[0].ParameterType);
+        Assert.Equal(typeof(bool), ps[1].ParameterType);
     }
 
     [Fact]
-    public void GetOrResolveNullableHandles_NoMatchingShape_NotAWrapper()
+    public void FindGetAttrLongMethod_NoMatchingOverload_ReturnsNull()
+        => Assert.Null(EntityVitalsService.FindGetAttrLongMethod(typeof(FakeEntity), typeof(DayOfWeek)));
+
+    [Fact]
+    public void BindGetAttrLong_ReadsTheBoundAttrWithCheckInherit()
     {
-        var handles = NewService().GetOrResolveNullableHandles(typeof(NotAWrapperShape));
-        Assert.False(handles.IsNullableWrapper);
+        var m = EntityVitalsService.FindGetAttrLongMethod(typeof(FakeEntity), typeof(FakeAttrType));
+        var readHp = EntityVitalsService.BindGetAttrLong(m, FakeAttrType.AttrHp);
+        var readMax = EntityVitalsService.BindGetAttrLong(m, FakeAttrType.AttrMaxHp);
+        Assert.NotNull(readHp);
+        Assert.NotNull(readMax);
+
+        var ent = new FakeEntity { Hp = 42, MaxHp = 84 };
+        Assert.Equal(42L, readHp!(ent));
+        Assert.Equal(84L, readMax!(ent));
+        Assert.True(ent.LastCheckInherit);
     }
 
     [Fact]
-    public void TryUnwrap_NonWrapperObject_ReturnsItUnchanged()
-    {
-        // Preserves the original managed-boxing assumption as a fallback for a type with no
-        // HasValue+Value shape — treated as already BEING the value.
-        var svc = NewService();
-        var raw = new NotAWrapperShape { Unrelated = 42 };
-
-        var ok = svc.TryUnwrap(raw, out var result);
-
-        Assert.True(ok);
-        Assert.Same(raw, result);
-    }
-
-    [Fact]
-    public void TryUnwrap_WrapperHasValueTrue_ReturnsUnwrappedValue()
-    {
-        var svc = NewService();
-        var inner = new object();
-        var wrapper = new WrapperViaProperties { HasValue = true, Value = inner };
-
-        var ok = svc.TryUnwrap(wrapper, out var result);
-
-        Assert.True(ok);
-        Assert.Same(inner, result);
-    }
-
-    [Fact]
-    public void TryUnwrap_WrapperHasValueFalse_ReturnsFalse()
-    {
-        // THE root-cause case: a non-null invoke result whose HasValue is false is NOT a real
-        // observation — the OLD code treated any non-null result as success.
-        var svc = NewService();
-        var wrapper = new WrapperViaProperties { HasValue = false, Value = new object() };
-
-        var ok = svc.TryUnwrap(wrapper, out var result);
-
-        Assert.False(ok);
-        Assert.Null(result);
-    }
-
-    [Fact]
-    public void TryUnwrap_FieldShapeWrapper_UnwrapsViaFields()
-    {
-        var svc = NewService();
-        var inner = new object();
-        var wrapper = new WrapperViaFields { HasValue = true, Value = inner };
-
-        var ok = svc.TryUnwrap(wrapper, out var result);
-
-        Assert.True(ok);
-        Assert.Same(inner, result);
-    }
-
-    // ── ResolveBloodFields — the field-resolution seam ────────────────────────
-    // Field-failure fix, sea/WwLG5Bq4ni point 2: resolved + cached PER Type, not latched globally.
-
-    private sealed class BloodDataViaFields
-    {
-        public float BloodPercent;
-        public int Stage;
-    }
-
-    private sealed class BloodDataViaProperties
-    {
-        public float BloodPercent { get; set; }
-        public int Stage { get; set; }
-    }
-
-    private sealed class BloodDataMissing
-    {
-        public int Unrelated;
-    }
-
-    [Fact]
-    public void ResolveBloodFields_FieldShape_ResolvesViaFields()
-    {
-        var handles = NewService().ResolveBloodFields(typeof(BloodDataViaFields));
-        Assert.True(handles.PercentReadable);
-        Assert.True(handles.StageReadable);
-        Assert.NotNull(handles.PercentField);
-        Assert.NotNull(handles.StageField);
-    }
-
-    [Fact]
-    public void ResolveBloodFields_PropertyShape_ResolvesViaProperties()
-    {
-        var handles = NewService().ResolveBloodFields(typeof(BloodDataViaProperties));
-        Assert.True(handles.PercentReadable);
-        Assert.True(handles.StageReadable);
-        Assert.NotNull(handles.PercentProperty);
-        Assert.NotNull(handles.StageProperty);
-    }
-
-    [Fact]
-    public void ResolveBloodFields_MissingShape_RecordsUnreadable_PerTypeNotGlobally()
-    {
-        // THE latch bug this fix corrects: a miss for one type must not poison resolution for a
-        // DIFFERENT, readable type looked up afterwards.
-        var svc = NewService();
-
-        var missing = svc.ResolveBloodFields(typeof(BloodDataMissing));
-        Assert.False(missing.PercentReadable);
-        Assert.False(missing.StageReadable);
-
-        var readable = svc.ResolveBloodFields(typeof(BloodDataViaFields));
-        Assert.True(readable.PercentReadable);
-        Assert.True(readable.StageReadable);
-    }
+    public void BindGetAttrLong_NullMethod_ReturnsNull()
+        => Assert.Null(EntityVitalsService.BindGetAttrLong(null, FakeAttrType.AttrHp));
 }

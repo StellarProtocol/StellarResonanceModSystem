@@ -97,6 +97,10 @@ return table.concat(out, '\n')";
         return list;
     }
 
+    /// <summary>The answer to <see cref="ExpressionCatalog.Chunk"/>; empty when there is none or it failed.</summary>
+    internal static List<ExpressionInfo> ParseAllExpressions(string? answer) =>
+        Body(answer) is { } text ? ExpressionCatalog.Parse(text) : new List<ExpressionInfo>();
+
     internal static Dictionary<long, string> ParseNames(string? answer, IReadOnlyList<long> uuids)
     {
         var lines = Body(answer)?.Split('\n') ?? Array.Empty<string>();

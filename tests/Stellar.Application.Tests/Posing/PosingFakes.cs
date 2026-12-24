@@ -57,10 +57,16 @@ internal sealed class FakePosingBackend : IPosingBackend
     public readonly List<(long Uuid, PersonKind Kind, FakePoseModel Model)> Opened = new();
     public readonly List<Action<bool>> PendingLoads = new();
     public List<ExpressionInfo> ExpressionList = new() { new(1003, "Angry", 303, 403), new(1015, "Startled", 315, 415) };
+    /// <summary>The whole table: the two unlocked faces, a locked player face and an NPC face.</summary>
+    public List<ExpressionInfo> AllExpressionList = new()
+    {
+        new(1003, "Angry", 303, 403), new(1015, "Startled", 315, 415), new(1025, "Ace", 325, 425),
+        new(2013, "Airona - Shy", 28, 28) { Kind = EmoteKind.Npc },
+    };
     public bool AsyncNpc = true, FailOpen, RefuseActions, RefuseOpen;
     public bool FailSelfCopy;
-    public bool ThrowOnReadExpressions, ThrowOnMemberLimit;
-    public int ExpressionReads, Limit = 30, LimitReads;
+    public bool ThrowOnReadExpressions, ThrowOnReadAllExpressions, ThrowOnMemberLimit;
+    public int ExpressionReads, AllExpressionReads, Limit = 30, LimitReads;
     /// <summary>What each live person is doing (their own model); absent = idle.</summary>
     public readonly Dictionary<long, PoseActionReading> LiveActions = new();
     public int LiveActionReads;
@@ -93,6 +99,13 @@ internal sealed class FakePosingBackend : IPosingBackend
         ExpressionReads++;
         if (ThrowOnReadExpressions) throw new InvalidOperationException("the Lua VM is not ready");
         return ExpressionList;
+    }
+
+    public IReadOnlyList<ExpressionInfo> ReadAllExpressions()
+    {
+        AllExpressionReads++;
+        if (ThrowOnReadAllExpressions) throw new InvalidOperationException("the Lua VM is not ready");
+        return AllExpressionList;
     }
 
     public int MemberLimit()

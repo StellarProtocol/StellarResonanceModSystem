@@ -11,12 +11,14 @@ namespace Stellar.Infrastructure.Game;
 // recon §6 grammar lines 4/6.4 "the acceptance test for the tap").
 
 /// <summary>
-/// Reads boss HP (blood percent + stage) by entity id via the SAME merged per-entity store the
-/// game's own boss bar reads — <c>Panda.ZUi.BossBloodUtil.ConversionBloodLogicDataToViewData(ZEntity)</c>
-/// — instead of the combat wire's lossy <c>AttrCollection</c> mirror. Mirrors
+/// Reads boss HP percent by entity id straight off the live boss entity's own attrs —
+/// <c>ZEntity.GetAttr&lt;long&gt;(EAttrType.AttrHp / AttrMaxHp, true)</c>, the merged per-entity store the
+/// game's HUD reads — instead of the combat wire's lossy <c>AttrCollection</c> mirror. (Until game patch
+/// v1.0.46838.0 this went through <c>BossBloodUtil.ConversionBloodLogicDataToViewData</c>; its grown
+/// struct read garbage across Il2CppInterop, see <c>TryReadLive</c>.) Mirrors
 /// <see cref="EntityTransformsService"/>'s shape (lazily-resolved reflection handles, handle-presence
 /// retry, main-thread only): <c>ZSingleton&lt;ZEntityMgr&gt;.Instance</c> → <c>IsEntityExist</c>/
-/// <c>IsEntityActive</c> gate → <c>GetEntity(long)</c> → <c>BossBloodUtil.Conversion…</c>.
+/// <c>IsEntityActive</c> gate → <c>GetEntity(long)</c> → <c>IsBoss</c> → <c>GetAttr&lt;long&gt;</c>.
 ///
 /// <para>Event-driven cache layered on top (no-polling doctrine, 2026-08-26 raid-bosshp-capture-design
 /// § decision 2): <see cref="TrackForWatcher"/> best-effort-binds
@@ -37,7 +39,7 @@ internal sealed partial class EntityVitalsService : IBossVitals
 
     private const string ManagerTypeName   = "Panda.ZGame.ZEntityMgr";
     private const string EntityTypeName    = "Panda.ZGame.ZEntity";
-    private const string BloodUtilTypeName = "Panda.ZUi.BossBloodUtil";
+    private const string AttrEnumTypeName  = "Zproto.EAttrType";
 
     // Periodic liveness sweep interval — bounds _watcherTokens/_cache to entities the manager still
     // reports live, mirroring the idle-TTL pattern elsewhere (CombatService.IdleEntityTtlMs) but at a
@@ -53,8 +55,11 @@ internal sealed partial class EntityVitalsService : IBossVitals
     // loaded yet) retries on the next call (mirrors EntityTransformsService's I-1).
     private PropertyInfo? _mgrInstanceProperty;  // ZUtil.ZSingleton<ZEntityMgr>.Instance
     private MethodInfo?   _getEntityMethod;      // ZEntityMgr.GetEntity(long uuid) → ZEntity
-    private MethodInfo?   _conversionMethod;     // BossBloodUtil.ConversionBloodLogicDataToViewData(ZEntity) → Nullable<BossBloodLogicData>
-    private PropertyInfo? _isBossProperty;       // ZEntity.IsBoss → bool
+    // Typed delegates bound once in TryResolveHandles (no per-read object[] / boxing — Plugin-Performance-
+    // Rules §2): ZEntity.IsBoss, ZEntity.GetAttr<long>(AttrHp|AttrMaxHp, true).
+    private Func<object, bool>? _readIsBoss;
+    private Func<object, long>? _readHp;
+    private Func<object, long>? _readMaxHp;
 
     // _isEntityExistMethod/_isEntityActiveMethod are MANDATORY for any live read (I3 review fix — see
     // IsLive in EntityVitalsService.Reflection.cs): unresolved means the whole tap stays inert rather
@@ -64,14 +69,6 @@ internal sealed partial class EntityVitalsService : IBossVitals
     private MethodInfo? _isEntityActiveMethod;   // ZEntityMgr.IsEntityActive(long uuid) → bool
     private MethodInfo? _bindWatcherMethod;      // ZEntityMgr.BindEntityLuaAttrWatcher(long, uint[], Action<ZEntity>) → uint
     private MethodInfo? _unbindWatcherMethod;    // ZEntityMgr.UnbindEntityLuaAttrWater(long, uint)
-
-    // BossBloodLogicData field/property handles + the Il2CppInterop Nullable-wrapper shape, BOTH keyed
-    // by the observed CLR Type rather than a single latch (field-failure review fix, sea/WwLG5Bq4ni,
-    // point 2) — a miss for one Type is recorded as unreadable for THAT Type only, never latched
-    // globally, so seeing the wrapper type first can't permanently poison field resolution for the
-    // (different) unwrapped value type seen right after. See EntityVitalsService.Reflection.cs.
-    private readonly Dictionary<Type, NullableWrapperHandles> _nullableWrapperHandlesByType = new();
-    private readonly Dictionary<Type, BloodFieldHandles> _bloodFieldHandlesByType = new();
 
     private readonly Dictionary<long, (int Percent, int Stage)> _cache = new();
     private readonly HashSet<long> _dirty = new();
@@ -92,23 +89,24 @@ internal sealed partial class EntityVitalsService : IBossVitals
         percent = 0;
         stage = 0;
         EnsureResolved();
-        if (_mgrInstanceProperty is null || _getEntityMethod is null || _conversionMethod is null)
+        if (_mgrInstanceProperty is null || _getEntityMethod is null || _readHp is null)
             return false;
 
-        var readOk = TryReadLive(id.Value, out var pct, out var stg);
+        // stage is always 0 (EBloodChangeStage.ENone): the attr read has no drop-animation stage, and every
+        // IBossVitals caller discards it. Kept in the signature so the public interface is unchanged.
+        var readOk = TryReadLive(id.Value, out var pct, out var hp, out var maxHp);
         if (readOk && pct > 0)
         {
-            SetCache(id.Value, pct, stg);
+            SetCache(id.Value, pct, 0);
             // C3a review fix: only start watching AFTER a live read actually returned boss-blood data
-            // (ConversionBloodLogicDataToViewData had a value) — TryGetBlood is called for every
+            // (TryReadLive answers only for IsBoss entities) — TryGetBlood is called for every
             // sampled entity, players included, and the old unconditional TrackForWatcher() here bound
             // a watcher (and, via OnAnyAttrDirty, drove a per-tick reflected re-read) for every combat
             // entity, not just bosses. Gating on a successful boss-blood read keeps the watched/dirty
             // sets bounded to the handful of real bosses/elites a raid actually has.
             TrackForWatcher(id.Value);
             percent = pct;
-            stage = stg;
-            DiagNativeRead(id, pct, stg);
+            DiagNativeRead(id, pct, hp, maxHp);
             return true;
         }
         // Field-failure fix (sea/WwLG5Bq4ni, point 3): a native read that came back 0% is treated as a
@@ -118,7 +116,7 @@ internal sealed partial class EntityVitalsService : IBossVitals
         // a watcher. This is what restores dungeon boss-HP capture even if the interop surface stays
         // broken in some other way we haven't found yet. Falls back to the last-known cached value
         // exactly like a failed live read (stale-but-known beats Unknown, decision 1's principle).
-        if (readOk) DiagNativeZeroSuppressed(id, stg);
+        if (readOk) DiagNativeZeroSuppressed(id, hp, maxHp);
         return TryGetCached(id.Value, out percent, out stage);
     }
 
@@ -126,11 +124,11 @@ internal sealed partial class EntityVitalsService : IBossVitals
     public bool IsBoss(EntityId id)
     {
         EnsureResolved();
-        if (_mgrInstanceProperty is null || _isBossProperty is null) return false;
+        if (_mgrInstanceProperty is null || _readIsBoss is null) return false;
         if (!IsLive(id.Value)) return false;
         var entity = ResolveEntity(id.Value);
         if (entity is null) return false;
-        try { return _isBossProperty.GetValue(entity) is true; }
+        try { return _readIsBoss(entity); }
         catch { return false; }
     }
 
@@ -166,6 +164,7 @@ internal sealed partial class EntityVitalsService : IBossVitals
         lock (_cacheLock)
         {
             _cache.Clear();
+            _diagLastPct.Clear();
             _dirty.Clear();
             _watcherTokens.Clear();
             _trampolines.Clear();
@@ -226,7 +225,7 @@ internal sealed partial class EntityVitalsService : IBossVitals
             // Same "0 is a non-observation, never cached" rule as TryGetBlood (point 3 fix) — without
             // it, this watcher-driven background path could poison the cache with a spurious 0 that a
             // LATER TryGetBlood call would then read back out via TryGetCached, undoing the fix there.
-            if (TryReadLive(uuid, out var pct, out var stg) && pct > 0) SetCache(uuid, pct, stg);
+            if (TryReadLive(uuid, out var pct, out _, out _) && pct > 0) SetCache(uuid, pct, 0);
         }
     }
 

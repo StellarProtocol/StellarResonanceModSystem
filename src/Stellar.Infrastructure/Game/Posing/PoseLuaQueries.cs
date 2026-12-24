@@ -17,6 +17,7 @@ internal sealed class PoseLuaQueries
     public int NpcModelId(long uuid) => PosingLua.ParseInt(Ask(PosingLua.NpcModelChunk(uuid)));
     public Dictionary<long, string> Names(IReadOnlyList<long> uuids) => PosingLua.ParseNames(Ask(PosingLua.NamesChunk(uuids)), uuids);
     public IReadOnlyList<ExpressionInfo> Expressions() => PosingLua.ParseExpressions(Ask(PosingLua.ExpressionsChunk));
+    public IReadOnlyList<ExpressionInfo> AllExpressions() => PosingLua.ParseAllExpressions(Ask(ExpressionCatalog.Chunk));
     public int MemberLimit() => PosingLua.ParseInt(Ask(PosingLua.MemberLimitChunk));
 
     private string? Ask(string body)

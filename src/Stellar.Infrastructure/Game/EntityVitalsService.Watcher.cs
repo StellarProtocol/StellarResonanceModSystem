@@ -88,6 +88,7 @@ internal sealed partial class EntityVitalsService
         lock (_cacheLock)
         {
             _cache.Remove(uuid);
+            _diagLastPct.Remove(uuid);
             _dirty.Remove(uuid);
             _trampolines.Remove(uuid);
             if (!_watcherTokens.TryGetValue(uuid, out token)) return;

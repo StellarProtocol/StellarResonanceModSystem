@@ -14,6 +14,7 @@ public sealed class PosingContractTests
 
     [Theory]
     [InlineData(typeof(IPosing), 8)]
+    [InlineData(typeof(IExpressionCatalog), 1)]   // 2.42.0 every expression (inherited by IPosing)
     [InlineData(typeof(IPoseTarget), 8)]
     public void Contract_member_counts_are_pinned(Type contract, int expected)
     {

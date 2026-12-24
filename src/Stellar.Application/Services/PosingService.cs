@@ -33,9 +33,8 @@ internal sealed class PosingService : IPosing
     private readonly Action<string>? _info;
     private readonly Dictionary<long, PoseTarget> _targets = new();
     private readonly List<PersonInfo> _people = new();
-    private readonly NegativeProbeCache _expressionsRetry;
+    private readonly ExpressionListRead _expressions, _allExpressions;
     private readonly NegativeProbeCache _memberLimitRetry;
-    private IReadOnlyList<ExpressionInfo> _expressions = Array.Empty<ExpressionInfo>();
     private int _memberLimit;
     private bool _frozen;
 
@@ -54,7 +53,8 @@ internal sealed class PosingService : IPosing
         _info = info;
         _frozen = freeze.IsFrozen;
         var clock = nowMs ?? (() => Environment.TickCount64);
-        _expressionsRetry = new NegativeProbeCache(clock, RetryTtlMs);
+        _expressions = new ExpressionListRead(backend.ReadExpressions, clock, RetryTtlMs, ex => _warn("posing: could not read the expressions: " + ex.Message));
+        _allExpressions = new ExpressionListRead(backend.ReadAllExpressions, clock, RetryTtlMs, ex => _warn("posing: could not read the expression table: " + ex.Message));
         _memberLimitRetry = new NegativeProbeCache(clock, RetryTtlMs);
         freeze.Changed += OnFreezeChanged;
         backend.PersonRemoved += OnPersonRemoved;
@@ -107,23 +107,8 @@ internal sealed class PosingService : IPosing
     /// so the per-person hides can show them first (<c>PersonVisibilityService.OnPosing</c>, 2.37.0).</summary>
     internal event Action<long>? Opening;
 
-    public IReadOnlyList<ExpressionInfo> Expressions
-    {
-        get
-        {
-            if (_expressions.Count > 0) return _expressions;
-            if (_expressionsRetry.IsSuppressed) return _expressions;
-            try { _expressions = Backend.ReadExpressions(); }
-            catch (Exception ex)
-            {
-                if (_expressionsRetry.MarkNegative()) _warn("posing: could not read the expressions: " + ex.Message);
-                return _expressions;
-            }
-            if (_expressions.Count > 0) _expressionsRetry.MarkRecovered();
-            else _expressionsRetry.MarkNegative();
-            return _expressions;
-        }
-    }
+    public IReadOnlyList<ExpressionInfo> Expressions => _expressions.Get();
+    public IReadOnlyList<ExpressionInfo> AllExpressions => _allExpressions.Get();
 
     public IReadOnlyList<PersonInfo> NearbyPeople(float radius)
     {
@@ -225,10 +210,14 @@ internal sealed class PosingService : IPosing
         return used < cap;
     }
 
-    internal ExpressionInfo? FindExpression(int id)
+    /// <summary>The expression <paramref name="id"/> names, unlocked or not (2.42.0: any row of <see cref="AllExpressions"/>);
+    /// null for an unknown one. The unlocked list first, so a player's own faces never wait for the table read.</summary>
+    internal ExpressionInfo? FindExpression(int id) => Find(Expressions, id) ?? Find(AllExpressions, id);
+
+    private static ExpressionInfo? Find(IReadOnlyList<ExpressionInfo> list, int id)
     {
-        foreach (var e in Expressions)
-            if (e.Id == id) return e;
+        for (var i = 0; i < list.Count; i++)
+            if (list[i].Id == id) return list[i];
         return null;
     }
 

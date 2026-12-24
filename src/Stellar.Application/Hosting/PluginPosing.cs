@@ -23,6 +23,7 @@ internal sealed class PluginPosing : IPosing
     public bool IsAvailable => _inner.IsAvailable;
     public IReadOnlyList<PersonInfo> NearbyPeople(float radius) => _inner.NearbyPeople(radius);
     public IReadOnlyList<ExpressionInfo> Expressions => _inner.Expressions;
+    public IReadOnlyList<ExpressionInfo> AllExpressions => _inner.AllExpressions;
     public IPoseTarget? Select(EntityId person) => _inner.Select(person, _owner);
     public bool TryGetVisiblePosition(EntityId person, out Position3D position) => _inner.TryGetVisiblePosition(person, out position);
     public object? PosedModel(EntityId person) => _inner.PosedModel(person);

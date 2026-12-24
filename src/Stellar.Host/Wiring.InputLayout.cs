@@ -14,6 +14,8 @@ public sealed partial class BootstrapPlugin
     private LayoutStorage? _layoutStorage;
     private LayoutEditorService? _layoutEditor;
     private LayoutEditorOverlay? _layoutOverlay;
+    // Shows the cursor while editing (edit mode kills the game keyboard, Alt included). Ticked in TickOverlayServices.
+    private LayoutEditCursorService? _layoutEditCursor;
     // Login-view probe: detects the game's login_main view active to latch Startup→TitleScreen. Ticked from
     // the Host's UN-gated per-tick path (RunGlobalRateWork), NOT _framework.Tick — it must run in Startup
     // where IsWorldActive is false. A pure UI active-state read, safe every phase (like the draw services).
@@ -36,6 +38,7 @@ public sealed partial class BootstrapPlugin
         _hotkeyService = new HotkeyService(_inputGateway, log, hotkeySection, _keyBlockPatch.Update, _keyBlockPatch.SetCaptureMode);
         _layoutStorage = new LayoutStorage(_pluginConfigService!, log);
         _layoutEditor  = new LayoutEditorService(_layoutStorage, log);
+        _layoutEditCursor = new LayoutEditCursorService(new LayoutEditCursorBackend(_luaService!), log.Info);
 
         _menuState = new Stellar.Infrastructure.Game.PandaMenuStateProbe();
         _loginViewProbe = new Stellar.Infrastructure.Game.PandaLoginViewProbe();

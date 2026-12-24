@@ -30,7 +30,12 @@ public sealed record PersonInfo(EntityId Id, string Name, PersonKind Kind, float
 /// <param name="Name">Display name in the client's language.</param>
 /// <param name="MaleFaceId">Face id used on a male model.</param>
 /// <param name="FemaleFaceId">Face id used on a female model.</param>
-public sealed record ExpressionInfo(int Id, string Name, int MaleFaceId, int FemaleFaceId);
+public sealed record ExpressionInfo(int Id, string Name, int MaleFaceId, int FemaleFaceId)
+{
+    /// <summary>Whose face it is (2.42.0). Init-only, NOT a constructor parameter: a new positional parameter would change
+    /// the constructor every compiled plugin calls.</summary>
+    public EmoteKind Kind { get; init; } = EmoteKind.Player;
+}
 
 /// <summary>Where a head or the eyes look (the game photo panel's three modes).</summary>
 public enum LookMode

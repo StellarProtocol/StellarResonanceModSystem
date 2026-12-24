@@ -118,6 +118,7 @@ public sealed partial class BootstrapPlugin
         _framework!.SetCanvasScale(_windowService?.CanvasScale ?? 1f);   // canvas-unit dims for IFramework.CanvasWidth/Height
         ReclampLayoutOnResolutionChange();   // pull windows/HUD back on-screen when the resolution changes
         DrainDownloadsCaptureAndReShade();
+        TickGameEnvironment(globalDt);   // region detection — UN-gated (title screen too), 1 Hz until latched
         // Login-view detection — UN-gated (runs in every phase, incl. Startup where IsWorldActive is false, so it
         // MUST NOT sit behind the IsWorldActive gate below). A pure UI active-state read, safe every phase like the
         // draw services. Latches Startup→TitleScreen once login_main is up; the one-way guard lives in the service.
@@ -398,6 +399,8 @@ public sealed partial class BootstrapPlugin
         // gate disables, so they keep working; the per-tick re-assert releases it on edit-exit).
         if (_keyboardGate != null)
             _keyboardGate.SetSuppressed((_windowService?.AnyFieldFocused ?? false) || (_inputShield?.KeyboardBlocked ?? false) || (_layoutEditor?.IsEditing ?? false));
+        // ...which also kills the game's Alt "show mouse", so edit mode shows the cursor itself (game show-mouse key).
+        _layoutEditCursor?.Tick(_layoutEditor?.IsEditing ?? false, _clientState?.IsWorldActive ?? false);
         _hotkeysCapturePoll?.Invoke();   // uGUI Hotkeys panel key capture (no-op unless a cell is capturing)
         _themeEditorPoll?.Invoke();      // uGUI Themes colour-editor drag-release flush (no-op unless editing)
     }
