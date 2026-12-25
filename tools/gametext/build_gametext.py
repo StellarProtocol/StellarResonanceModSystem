@@ -10,6 +10,9 @@ Inputs (see README.md in this folder for where they live):
   --skill-table  extracted SkillTable.json of the current build (same shape).
   --talent-table extracted TalentTable.json of the current build (Chinese `Des` = talent name -> English `TalentName`).
   --design-tsv   `<chinese design label>\t<english>` translations (the Death Recap file).
+  --design-supplement  optional, repeatable: more `<chinese design label>\t<english>` files kept in THIS folder
+                 (design_supplement_*.en.tsv) for labels the chain below cannot translate (new-season bosses, collab
+                 content). An exact supplement entry wins over the whole chain; entries are never used as fragments.
   --out          output .tsv.zst path.
   --samples      optional: ids to print before/after for (comma separated).
 
@@ -17,7 +20,8 @@ Rules:
   * An extracted row with no localized name/desc carries a FILLER string instead of "" ("气刃突刺计数" for buffs,
     "场地标记01" for skills; the community dump's English filler is "Spirit Blade Thrust count"). Fillers become "".
   * Name/Desc: current build first, then the community dump (real names are never rewritten).
-  * NameDesign/Note (Chinese design labels) go through the "official first, then Death Recap" chain, see translate():
+  * NameDesign/Note (Chinese design labels) go through the "official first, then Death Recap" chain, see translate()
+    (an exact --design-supplement entry is taken as-is before step 1):
       1. official terms: every Chinese term the game itself names in English (Skill/Buff NameDesign -> Name,
          Talent Des -> TalentName) is substituted longest-match-first, so labels use the in-game wording
          (聚能射击附加钢制喙 -> "Radiance Barrage adds Steel Beak");
@@ -139,9 +143,10 @@ def build_official(sources, log):
 
 
 class Translator:
-    def __init__(self, official, design, community_by_label):
+    def __init__(self, official, design, community_by_label, supplement=None):
         self.official = official
         self.design = design
+        self.supplement = supplement or {}
         self.frag = dict(GLOSSARY)
         for zh, en in design.items():                   # short Death Recap entries double as fragments
             if PURE_HAN.match(zh) and len(zh) <= 6 and clean(en):
@@ -220,8 +225,11 @@ class Translator:
         return en
 
     def translate(self, zh, community_en):
-        """-> (english, how), how = official | recap-exact | recap-fragments | recap-whole | community | none."""
+        """-> (english, how), how = supplement | official | recap-exact | recap-fragments | recap-whole | community | none."""
         zh = (zh or "").strip() if isinstance(zh, str) else ""
+        sup = clean(self.supplement.get(zh)) if zh else ""
+        if sup:
+            return sup, "supplement"
         if not zh:
             return clean(community_en), ("community" if clean(community_en) else "none")
         used = {"official": 0, "recap": 0}
@@ -265,6 +273,7 @@ def main():
     ap = argparse.ArgumentParser()
     for a in ("--buff-en", "--buff-table", "--skill-table", "--talent-table", "--design-tsv", "--out"):
         ap.add_argument(a, required=True)
+    ap.add_argument("--design-supplement", action="append", default=[])
     ap.add_argument("--samples", default="")
     args = ap.parse_args()
 
@@ -273,6 +282,9 @@ def main():
     skill_cn = json.load(open(args.skill_table, encoding="utf-8"))
     talent = json.load(open(args.talent_table, encoding="utf-8"))
     design = load_tsv(args.design_tsv)
+    supplement = {}
+    for path in args.design_supplement:
+        supplement.update(load_tsv(path))
 
     log = {}
     buff_rows = [dict(r, Name=first(clean(r.get("Name")), clean(buff_en.get(k, {}).get("Name"))))
@@ -285,7 +297,7 @@ def main():
         lab, en = (r.get("NameDesign") or "").strip(), clean(buff_en.get(k, {}).get("NameDesign"))
         if lab and en:
             community_by_label.setdefault(lab, en)
-    tr = Translator(official, design, community_by_label)
+    tr = Translator(official, design, community_by_label, supplement)
 
     how = collections.Counter()
     labels = {}
@@ -298,6 +310,8 @@ def main():
 
     rows = []
     stats = {"B": [0, 0], "S": [0, 0]}   # rows, rows with design
+    # Rows of the CURRENT build with no real name and no English design name: a plugin can only show "Buff <id>".
+    unnamed = {"B": [0, 0], "S": [0, 0]}  # unnamed, of which have no design label at all
     for sid in sorted(set(buff_en) | set(buff_cn), key=int):
         en, cur = buff_en.get(sid, {}), buff_cn.get(sid, {})
         name = first(clean(cur.get("Name")), clean(en.get("Name")))
@@ -308,6 +322,8 @@ def main():
             else design_of(note_zh, en.get("Note"))
         labels[("B", int(sid))] = (cur.get("NameDesign"), first(clean(en.get("NameDesign")),
                                                                  clean(design.get((cur.get("NameDesign") or "").strip()))), dsgn)
+        if sid in buff_cn and not name and not dsgn:
+            unnamed["B"][0] += 1; unnamed["B"][1] += not (cur.get("NameDesign") or "").strip()
         if name or dsgn or desc or note:
             rows.append(("B", int(sid), name, dsgn, desc, note))
             stats["B"][0] += 1; stats["B"][1] += bool(dsgn)
@@ -316,6 +332,8 @@ def main():
         name, desc = clean(cur.get("Name")), clean(cur.get("Desc"))
         dsgn = design_of(cur.get("NameDesign"), "")
         labels[("S", int(sid))] = (cur.get("NameDesign"), clean(design.get((cur.get("NameDesign") or "").strip())), dsgn)
+        if not name and not dsgn:
+            unnamed["S"][0] += 1; unnamed["S"][1] += not (cur.get("NameDesign") or "").strip()
         if name or dsgn or desc:
             rows.append(("S", int(sid), name, dsgn, desc, ""))
             stats["S"][0] += 1; stats["S"][1] += bool(dsgn)
@@ -330,6 +348,8 @@ def main():
     print("design/note labels by source: " + ", ".join(f"{k} {v}" for k, v in how.most_common()), file=sys.stderr)
     print(f"buff rows {stats['B'][0]} (design {stats['B'][1]}), skill rows {stats['S'][0]} (design {stats['S'][1]}); "
           f"raw {len(raw):,} B -> zstd {len(packed):,} B", file=sys.stderr)
+    print(f"unnamed (no name, no design name): buffs {unnamed['B'][0]} ({unnamed['B'][1]} with no design label), "
+          f"skills {unnamed['S'][0]} ({unnamed['S'][1]} with no design label)", file=sys.stderr)
     for s in filter(None, args.samples.split(",")):
         kind, _, i = s.partition(":") if ":" in s else ("B", "", s)
         zh, before, after = labels.get((kind, int(i)), ("", "", ""))
