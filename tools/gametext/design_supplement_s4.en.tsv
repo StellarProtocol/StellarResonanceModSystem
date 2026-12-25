@@ -465,3 +465,13 @@ Rock☆Rock★UntlDeath！	Rock Rock Until Death!
 龙翼巡天	Dragon Wing Patrol
 （废弃）卷心菜大集结II-队友召唤法球Lv2	(Unused) Cabbage Rally II - Ally Summons Orb Lv2
 （废弃）卷心菜大集结II-队友召唤法球Lv3	(Unused) Cabbage Rally II - Ally Summons Orb Lv3
+# Season 4 Psychoscope "Dreamlike Arrow Rain" family (official name from SeasonTalentTemplateTable). The ——箭 rows are
+# its sub-buffs; 3002411 (stacks) is the counter players see, so it carries the plain name (matches CooldownBar).
+【梦幻箭雨】	Dreamlike Arrow Rain
+——箭层数	Dreamlike Arrow Rain
+——箭内置CD	Dreamlike Arrow Rain CD
+——箭自删除buff	Dreamlike Arrow Rain Self-Remove
+——箭自召唤	Dreamlike Arrow Rain Self-Summon
+# Psychoscope effects whose Chinese name is an everyday word (kept out of the official terms, see OFFICIAL_STOP).
+援护	Safeguard
+调谐	Tuning

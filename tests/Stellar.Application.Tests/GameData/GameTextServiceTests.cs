@@ -30,7 +30,11 @@ public sealed class GameTextServiceTests
     // Season 4 (release_4.7_v1.0.46838.0) hidden buffs: missing from the Season 3 table shipped up to 2.42.
     [InlineData(10104, "Deep Sea Nabo Summon Add Buff")]
     [InlineData(44902, "Raikiri Damage Dealt Reduced")]
-    [InlineData(3002410, "Dream Arrow Rain")]
+    [InlineData(3002410, "Dreamlike Arrow Rain")]                // Psychoscope: official name, via the supplement
+    [InlineData(3002411, "Dreamlike Arrow Rain")]                // its stack counter (what players see)
+    [InlineData(3002412, "Dreamlike Arrow Rain CD")]
+    [InlineData(3003210, "Shattered Illusion")]                  // Psychoscope effect name (SeasonTalentEffectOrdinaryTable)
+    [InlineData(3003211, "Shattered Illusion Timer (Sub-Buff)")] // ... substituted as an official term
     [InlineData(7003201, "Pet Slime Movement Dust")]          // tools/gametext/design_supplement_s4.en.tsv
     public void UnnamedBuff_ResolvesToDesignName_FlaggedAsFallback(int id, string expected)
     {

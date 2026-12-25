@@ -14,8 +14,9 @@ The inputs live in the mod workspace, not in this repo (paths relative to the wo
 | `--buff-table` | `Knowledge Base/Resources/<build>/tables/BuffTable.json` | the current build's extracted table: English `Name`/`Desc` for real rows, Chinese `NameDesign`, current id set |
 | `--skill-table` | `Knowledge Base/Resources/<build>/tables/SkillTable.json` | same for skills |
 | `--talent-table` | `Knowledge Base/Resources/<build>/tables/TalentTable.json` | Chinese `Des` → official `TalentName` (official terms only, e.g. 钢制喙 → "Steel Beak") |
+| `--season-talent-table` | `Knowledge Base/Resources/<build>/tables/SeasonTalentEffectOrdinaryTable.json` (optional) | Psychoscope effects: official effect `Name` ↔ the Chinese `NameDesign` of the buff it grants (`Effect` `[3, buffId, n]`), e.g. 虚妄裁定 → "Shattered Illusion". A buff id reused by two seasons' effects with different names is a tie and dropped |
 | `--design-tsv` | `StellarRaidManagerPlugin/Data/DeathRecapDesignNames.en.tsv` (RaidManager `main`; the old Experiment copy is a strict subset) | `<chinese design label>\t<english>` for 13.5k labels (1,854 of them Season 4) — skills and buffs the community dump lacks |
-| `--design-supplement` | `design_supplement_s4.en.tsv` **in this folder** (repeatable) | `<chinese design label>\t<english>` for labels nothing above can translate (463 Season 4 labels). An exact entry wins over the whole chain; never used as a fragment. Lines without a tab are comments |
+| `--design-supplement` | `design_supplement_s4.en.tsv` **in this folder** (repeatable) | `<chinese design label>\t<english>` for labels nothing above can translate (470 Season 4 labels; also Psychoscope labels the official terms can't reach, e.g. the 【梦幻箭雨】 "Dreamlike Arrow Rain" family). An exact entry wins over the whole chain; never used as a fragment. Lines without a tab are comments |
 
 `<build>` = the folder matching the installed game binary (`release_4.7_v1.0.46838.0` = Season 4 when this was generated,
 2026-12-25).
@@ -39,8 +40,9 @@ rewritten); anything still containing CJK text is dropped.
 `NameDesign` (and `Note`) are Chinese design labels. Each one goes through this chain:
 
 1. **Official terms.** A Chinese → official English dictionary from every SkillTable / BuffTable row (`NameDesign` →
-   `Name`) and TalentTable row (`Des` → `TalentName`) that has a real English name. Only term-sized keys: pure Chinese,
-   2–8 characters, not a generic word (`OFFICIAL_STOP`: 伤害, 减速, 标记, …), and not a long label whose row got a
+   `Name`) and TalentTable row (`Des` → `TalentName`) and Psychoscope effect (buff `NameDesign` → effect `Name`) that has a real English
+   name. Only term-sized keys: pure Chinese,
+   2–8 characters, not a generic word (`OFFICIAL_STOP`: 伤害, 减速, 标记, 援护, 调谐, …), and not a long label whose row got a
    one-word summary name (织梦师眩晕超级加长版 → "Stun"). Same Chinese with different names → the most common name
    (ties between equal-priority sources are dropped). Terms are replaced longest-match-first:
    聚能射击附加钢制喙 → **Radiance Barrage** 附加 **Steel Beak**.
@@ -53,9 +55,10 @@ rewritten); anything still containing CJK text is dropped.
    contained term appears ("Charged Shot" → "Radiance Barrage").
 4. Nothing usable → empty (`GetDesignName` returns null).
 
-Stats when generated (2026-12-25, `release_4.7_v1.0.46838.0`, 17,113 design/note labels): Death Recap exact 7,931 ·
-Death Recap whole-label fallback 5,787 · official 1,517 · community fallback 1,176 · none 845 · supplement 470 ·
-Death Recap fragments 442. 1,203 official terms (6 ambiguous). 12,009 buff + 5,524 skill rows, 1,054 KB raw →
+Stats when generated (2026-12-25, `release_4.7_v1.0.46838.0`, 17,113 design/note labels): Death Recap exact 7,882 ·
+Death Recap whole-label fallback 5,788 · official 1,565 · community fallback 1,176 · none 845 · supplement 477 ·
+Death Recap fragments 435. 1,238 official terms (7 ambiguous). The Psychoscope source + its supplement lines renamed 79
+buff labels to the in-game wording (Illusory Verdict → Shattered Illusion, Dream Arrow Rain → Dreamlike Arrow Rain). 12,009 buff + 5,524 skill rows, 1,054 KB raw →
 217 KB zstd. Hidden rows (no real name) still without an English name: buffs 68, skills 15 — all with an empty design
 label. Before this rebuild (the 2026-11-17 Season 3 table against Season 4 data): buffs 1,816, skills 637; the Season 4
 tables with the old Experiment Death Recap file and no supplement: 1,774 / 621; with RaidManager's file: 331 / 222.
@@ -73,6 +76,7 @@ python -X utf8 tools-path/build_gametext.py \
   --buff-table  "Knowledge Base/Resources/release_4.7_v1.0.46838.0/tables/BuffTable.json" \
   --skill-table "Knowledge Base/Resources/release_4.7_v1.0.46838.0/tables/SkillTable.json" \
   --talent-table "Knowledge Base/Resources/release_4.7_v1.0.46838.0/tables/TalentTable.json" \
+  --season-talent-table "Knowledge Base/Resources/release_4.7_v1.0.46838.0/tables/SeasonTalentEffectOrdinaryTable.json" \
   --design-tsv  StellarRaidManagerPlugin/Data/DeathRecapDesignNames.en.tsv \
   --design-supplement tools-path/design_supplement_s4.en.tsv \
   --out         StellarResonanceModSystem/src/Stellar.Application/Resources/GameText.en.tsv.zst
@@ -80,5 +84,5 @@ python -X utf8 tools-path/build_gametext.py \
 
 (`tools-path` = this folder.) It prints the term count, the per-source label stats above, row counts and sizes
 (`--samples 2203650,S:2234,...` also prints before/after for those ids). Then run the `GameTextServiceTests` — they
-check real rows (2203291, 2203521, 55240, 2203650, 2203660, 4501, skill 2234; Season 4: 10104, 44902, 3002410,
-7003201, skill 2701) against the embedded file.
+check real rows (2203291, 2203521, 55240, 2203650, 2203660, 4501, skill 2234; Season 4: 10104, 44902, 3002410–3002412,
+3003210/3003211, 7003201, skill 2701) against the embedded file.

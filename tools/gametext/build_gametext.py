@@ -9,6 +9,9 @@ Inputs (see README.md in this folder for where they live):
   --buff-table   extracted BuffTable.json of the CURRENT game build (English Name/Desc for real rows, Chinese NameDesign).
   --skill-table  extracted SkillTable.json of the current build (same shape).
   --talent-table extracted TalentTable.json of the current build (Chinese `Des` = talent name -> English `TalentName`).
+  --season-talent-table  optional: extracted SeasonTalentEffectOrdinaryTable.json (Psychoscope effects). Each effect
+                 row's official English `Name` is paired with the Chinese NameDesign of the buff its `Effect` grants
+                 ([3, buffId, n]): 幻想冲击 -> "Fantasia Impact", 迷幻梦境 -> "Mirage Dream".
   --design-tsv   `<chinese design label>\t<english>` translations (the Death Recap file).
   --design-supplement  optional, repeatable: more `<chinese design label>\t<english>` files kept in THIS folder
                  (design_supplement_*.en.tsv) for labels the chain below cannot translate (new-season bosses, collab
@@ -23,7 +26,7 @@ Rules:
   * NameDesign/Note (Chinese design labels) go through the "official first, then Death Recap" chain, see translate()
     (an exact --design-supplement entry is taken as-is before step 1):
       1. official terms: every Chinese term the game itself names in English (Skill/Buff NameDesign -> Name,
-         Talent Des -> TalentName) is substituted longest-match-first, so labels use the in-game wording
+         Talent Des -> TalentName, Psychoscope buff NameDesign -> effect Name) is substituted longest-match-first, so labels use the in-game wording
          (聚能射击附加钢制喙 -> "Radiance Barrage adds Steel Beak");
       2. the Chinese left between those terms: Death Recap exact label, then Death Recap entries / the small
          connector GLOSSARY below for the fragments;
@@ -54,6 +57,9 @@ OFFICIAL_STOP = {
     "中毒", "流血", "虚弱", "易伤", "嘲讽", "移速", "攻速", "暴击", "格挡", "闪避", "持续", "效果", "触发", "状态",
     "技能", "普攻", "大招", "子弹", "爆炸", "范围", "区域", "怪物", "玩家", "队友", "目标", "自身", "能量", "充能",
     "跳跃", "冲刺", "位移", "定身", "恐惧", "睡眠", "变身", "吸血", "反伤", "回血", "加血", "扣血", "传送", "测试",
+    # Psychoscope effect names that are also everyday words (援护 "Safeguard" in 盾兵援护读条 = a shieldbearer's support
+    # cast; 调谐 "tuning" in tower-defense labels). Their own rows are named by the supplement instead.
+    "援护", "调谐",
 }
 
 # Connector / suffix words used inside design labels. Death Recap wording where it has one ("Sub-Buff", "Stacks").
@@ -220,7 +226,9 @@ class Translator:
     def _swap_terms(self, zh, en):
         for term, official in self.official.items():
             if term in zh:
-                for alt in self.renderings.get(term, ()):
+                # Longest wording first, in a fixed order: iterating the raw set made the output depend on the
+                # process's string-hash seed when one wording contains another ("Vortex Strike" inside "Divine ...").
+                for alt in sorted(self.renderings.get(term, ()), key=lambda a: (-len(a), a)):
                     en = re.sub(r"(?i)(?<![A-Za-z])" + re.escape(alt) + r"(?![A-Za-z])", official, en)
         return en
 
@@ -274,6 +282,7 @@ def main():
     for a in ("--buff-en", "--buff-table", "--skill-table", "--talent-table", "--design-tsv", "--out"):
         ap.add_argument(a, required=True)
     ap.add_argument("--design-supplement", action="append", default=[])
+    ap.add_argument("--season-talent-table", default="")
     ap.add_argument("--samples", default="")
     args = ap.parse_args()
 
@@ -289,8 +298,18 @@ def main():
     log = {}
     buff_rows = [dict(r, Name=first(clean(r.get("Name")), clean(buff_en.get(k, {}).get("Name"))))
                  for k, r in buff_cn.items()]
+    # Psychoscope (season talent) effects name the buff they grant officially; the buff row itself is hidden (filler
+    # Name). Effect type 3 = add buff. One buff id reused by two seasons' effects ("Phantom Arrow" / "Dreamlike Arrow
+    # Rain") gives a tie, which build_official drops.
+    season = []
+    if args.season_talent_table:
+        for r in json.load(open(args.season_talent_table, encoding="utf-8")).values():
+            for eff in r.get("Effect") or []:
+                if len(eff) >= 2 and eff[0] == 3 and str(eff[1]) in buff_cn:
+                    season.append({"zh": buff_cn[str(eff[1])].get("NameDesign"), "en": r.get("Name")})
     official = build_official([(0, skill_cn.values(), "NameDesign", "Name"),
                                (1, talent.values(), "Des", "TalentName"),
+                               (1, season, "zh", "en"),
                                (2, buff_rows, "NameDesign", "Name")], log)
     community_by_label = {}
     for k, r in buff_cn.items():
