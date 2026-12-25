@@ -90,7 +90,10 @@ internal sealed class GameTextService : IGameText
         if (gameNamed && (row == null || row.Name != null)) return gameName!;
         if (row?.Name != null) return row.Name;
         if (row?.Design != null) { isDesignFallback = true; return row.Design; }
-        if (!string.IsNullOrWhiteSpace(gameName)) return gameName!;
+        // A real game name the table has nothing better for. A placeholder (blank, the extraction fillers 气刃突刺计数 /
+        // 场地标记01, someone else's "Buff <n>") is never returned: up to 2.42 the filler leaked through here and every
+        // caller had to re-check the result with IsPlaceholderName.
+        if (gameNamed) return gameName!;
         return (kind == GameTextKind.Skill ? "Skill " : "Buff ") + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 

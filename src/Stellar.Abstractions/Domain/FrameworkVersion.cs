@@ -19,6 +19,7 @@ public static class FrameworkVersion
     /// <summary>
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
+    /// 2.43.0 (runtime-only, no API shape change): <c>IGameText</c>'s English table rebuilt from the Season 4 game tables (+ a Season 4 design-label supplement), and <c>IGameText.ResolveDisplayName</c> never returns a placeholder game name — its last resort is "Buff &lt;id&gt;" / "Skill &lt;id&gt;".
     /// 2.42.0 adds <c>IPosing.AllExpressions</c> + <c>ExpressionInfo.Kind</c> (via the new base interface <c>IExpressionCatalog</c>): every face in the game's tables, unlocked or not, NPC photo-partner faces included; additive (interface member only the framework implements, init-only property). Runtime: boss HP is read from <c>AttrHp</c>/<c>AttrMaxHp</c> after game patch v1.0.46838.0, and the layout editor shows the cursor while editing.
     /// 2.41.0 (runtime-only, no API change): the game's camera mode no longer ends the photo scene, and <c>IInventory.GetModules</c> reads modules live from the game's Lua mirror (no relog for new modules).
     /// 2.40.0 adds <c>SummonOptions.ShowWeapon</c>: keep a summon's weapon drawn (default off = hidden, as before); additive (init property).
@@ -48,8 +49,7 @@ public static class FrameworkVersion
     /// 2.33.0 also adds <c>IWindowSizeLimits</c> (<c>control.SetSizeLimits(minW, minH, maxW, maxH)</c> via
     /// <c>WindowSizeLimitsExtensions</c>): runtime resize limits for a Resizable window, min == max locks an axis (additive).
     /// 2.33.0 also adds <c>BubbleElement.OutlineWidth</c> (init-only, 0 = the 1 px ring as before): a thicker outline ring.
-    /// 2.33.0 also adds <c>TextElement.CenterCaps</c> (init-only, false = unchanged): centre a label on the face's cap height.
-    /// 2.33.0 also adds <c>WindowSpec.ContentOpacity</c> (init-only, null = unchanged): fade a window's content, not its background.
+    /// 2.33.0 also adds <c>TextElement.CenterCaps</c> (init-only, false = unchanged): centre a label on the face's cap height. 2.33.0 also adds <c>WindowSpec.ContentOpacity</c> (init-only, null = unchanged): fade a window's content, not its background.
     /// 2.33.0 also adds <c>MeterRowElement.Density</c> (<c>MeterRowDensity.Compact</c> / <c>Mini</c>, init-only, Normal = unchanged).
     /// 2.33.0 also adds <c>MeterRowElement.BackingOpacity</c> (init-only, null = unchanged): fade a Rounded meter row's backing only.
     /// 2.32.0 adds <c>SocialSnapshot.Presence</c> / <c>IsOnline</c> / <c>Sections</c> (<c>SocialPresence</c>, <c>SocialSections</c>)
@@ -496,5 +496,5 @@ public static class FrameworkVersion
     /// lookup (periodic freeze); 1.4.0 added <c>IWindowControl.SetVisiblePersist</c>
     /// plus the native-UI grab-box / cutscene-reposition fixes.
     /// </summary>
-    public const string Value = "2.42.0";
+    public const string Value = "2.43.0";
 }

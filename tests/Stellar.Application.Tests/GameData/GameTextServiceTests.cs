@@ -27,6 +27,11 @@ public sealed class GameTextServiceTests
     [InlineData(55240, "Light Bombardment Damage Zone")]
     [InlineData(2203650, "Radiance Barrage adds Steel Beak")]   // 聚能射击 = skill 2234's official name
     [InlineData(2203660, "Celestial Eagle doesn't consume Steel Beak")]
+    // Season 4 (release_4.7_v1.0.46838.0) hidden buffs: missing from the Season 3 table shipped up to 2.42.
+    [InlineData(10104, "Deep Sea Nabo Summon Add Buff")]
+    [InlineData(44902, "Raikiri Damage Dealt Reduced")]
+    [InlineData(3002410, "Dream Arrow Rain")]
+    [InlineData(7003201, "Pet Slime Movement Dust")]          // tools/gametext/design_supplement_s4.en.tsv
     public void UnnamedBuff_ResolvesToDesignName_FlaggedAsFallback(int id, string expected)
     {
         var svc = Loaded(out _);
@@ -67,12 +72,39 @@ public sealed class GameTextServiceTests
     }
 
     [Fact]
+    public void Season4UnnamedSkill_ResolvesToSupplementDesignName()
+    {
+        var svc = Loaded(out _);
+        Assert.Null(svc.GetName(GameTextKind.Skill, 2701));
+        Assert.Equal("Rimuru Attack 01", svc.ResolveDisplayName(GameTextKind.Skill, 2701, "场地标记01", out var design));
+        Assert.True(design);
+    }
+
+    [Fact]
     public void UnknownId_FallsBackToGameNameThenIdLabel()
     {
         var svc = Loaded(out _);
         Assert.Equal("Something", svc.ResolveDisplayName(GameTextKind.Buff, 987654321, "Something", out var design));
         Assert.False(design);
         Assert.Equal("Skill 987654321", svc.ResolveDisplayName(GameTextKind.Skill, 987654321, "", out design));
+        Assert.False(design);
+    }
+
+    [Theory]
+    // 2.43.0: a placeholder game name is never returned — not even when the table has no row for the id.
+    [InlineData(GameTextKind.Buff, 987654321, "气刃突刺计数", "Buff 987654321")]
+    [InlineData(GameTextKind.Buff, 987654321, "Spirit Blade Thrust count", "Buff 987654321")]
+    [InlineData(GameTextKind.Skill, 987654321, "场地标记01", "Skill 987654321")]
+    [InlineData(GameTextKind.Skill, 987654321, "  ", "Skill 987654321")]
+    [InlineData(GameTextKind.Buff, 987654321, null, "Buff 987654321")]
+    [InlineData(GameTextKind.Buff, 987654321, "Buff 5", "Buff 987654321")]
+    // A Season 4 hidden buff with no design label at all (empty NameDesign): only the id label is left.
+    [InlineData(GameTextKind.Buff, 55409, "", "Buff 55409")]
+    [InlineData(GameTextKind.Buff, 55409, "气刃突刺计数", "Buff 55409")]
+    public void PlaceholderGameName_NoTableText_ResolvesToIdLabel(GameTextKind kind, int id, string? gameName, string expected)
+    {
+        var svc = Loaded(out _);
+        Assert.Equal(expected, svc.ResolveDisplayName(kind, id, gameName, out var design));
         Assert.False(design);
     }
 
@@ -104,6 +136,9 @@ public sealed class GameTextServiceTests
         Assert.Null(svc.GetDesignName(GameTextKind.Buff, 2203291));
         Assert.Equal("Buff 2203291", svc.ResolveDisplayName(GameTextKind.Buff, 2203291, "Buff 2203291", out var design));
         Assert.False(design);
+        // Not ready + a filler game name: still the id label, never the filler.
+        Assert.Equal("Buff 2203291", svc.ResolveDisplayName(GameTextKind.Buff, 2203291, "气刃突刺计数", out design));
+        Assert.False(design);
 
         gate.Set();
         SpinWait.SpinUntil(() => { lock (queue) return queue.Count > 0; }, 10000);
@@ -132,6 +167,7 @@ public sealed class GameTextServiceTests
         foreach (var a in queue) a();
         Assert.True(svc.IsReady);
         Assert.Equal("Buff 2203291", svc.ResolveDisplayName(GameTextKind.Buff, 2203291, "", out _));
+        Assert.Equal("Buff 2203291", svc.ResolveDisplayName(GameTextKind.Buff, 2203291, "气刃突刺计数", out _));
         Assert.Contains(log.WarningLines, l => l.Contains("failed to load"));
     }
 }

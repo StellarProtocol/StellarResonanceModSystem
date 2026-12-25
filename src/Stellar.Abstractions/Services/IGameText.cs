@@ -18,11 +18,11 @@ public enum GameTextKind
 /// <see cref="IGameDataCombat"/> names then read "Buff &lt;id&gt;" / "Skill &lt;id&gt;". This service carries an
 /// English translation of those design labels (plus the English name / description / note where the game has them).
 ///
-/// <para><b>Loading.</b> Nothing is read until the first call on this service; the table (≈190 KB compressed,
-/// ≈15k rows) is then parsed on a background thread and published in one step. Until <see cref="IsReady"/> is true
-/// every lookup returns null and <see cref="ResolveDisplayName"/> returns the game name — so callers must tolerate
-/// the not-ready path and re-resolve once on <see cref="Ready"/>. Lookups are O(1), allocation-free and safe from
-/// any thread.</para>
+/// <para><b>Loading.</b> Nothing is read until the first call on this service; the table (≈210 KB compressed,
+/// ≈17.5k rows) is then parsed on a background thread and published in one step. Until <see cref="IsReady"/> is true
+/// every lookup returns null and <see cref="ResolveDisplayName"/> returns the game name (or the id label when that is a
+/// placeholder) — so callers must tolerate the not-ready path and re-resolve once on <see cref="Ready"/>. Lookups are
+/// O(1), allocation-free and safe from any thread.</para>
 /// </summary>
 public interface IGameText
 {
@@ -61,9 +61,14 @@ public interface IGameText
     ///   <item>else the English name (<see cref="GetName"/>);</item>
     ///   <item>else the English design name (<see cref="GetDesignName"/>) — <paramref name="isDesignFallback"/> = true,
     ///         so you can mark it, e.g. append " (&lt;id&gt;)";</item>
-    ///   <item>else <paramref name="gameName"/> when non-blank, else "Buff &lt;id&gt;" / "Skill &lt;id&gt;".</item>
+    ///   <item>else <paramref name="gameName"/> when it is a real name (the table has nothing better for the row);</item>
+    ///   <item>else "Buff &lt;id&gt;" / "Skill &lt;id&gt;" (by <paramref name="kind"/>), with
+    ///         <paramref name="isDesignFallback"/> = false — the label already carries the id, so don't append it again.</item>
     /// </list>
-    /// Allocates only on the last fallback. Before <see cref="IsReady"/> this returns step 1 or 4.
+    /// Never returns a placeholder (<see cref="IsPlaceholderName"/> is false for every result except the id label of
+    /// the last step), so no caller needs its own blank/filler guard. Since 2.43.0; up to 2.42 the last step returned a
+    /// non-blank placeholder <paramref name="gameName"/> (e.g. the filler "气刃突刺计数") as-is. Allocates only on the last
+    /// fallback. Before <see cref="IsReady"/> this returns step 1 or 5.
     /// </summary>
     string ResolveDisplayName(GameTextKind kind, int id, string? gameName, out bool isDesignFallback);
 
