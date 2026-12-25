@@ -1,0 +1,477 @@
+# Season 4 design-label supplement for build_gametext.py --design-supplement (2026-12-25, release_4.7_v1.0.46838.0).
+# <chinese design label><TAB><english>. Labels the official-terms / Death Recap chain could not translate: new-season
+# bosses, the Slime collab (Rimuru, Storm Dragon Veldora), event and roguelike-skill rows. Official in-game terms where
+# the game has one (Muku, Arachnocrab, Ridge Fang, Nappo). Lines without a tab (like these) are ignored.
+Boss狂暴计时器-10分钟	Boss Enrage Timer - 10 Minutes
+Boss狂暴计时器-6分钟	Boss Enrage Timer - 6 Minutes
+Rock☆Rock★UntlDeath！	Rock Rock Until Death!
+不屈之墙Lv1	Unyielding Wall Lv1
+不屈之墙Lv2	Unyielding Wall Lv2
+不屈之墙Lv3	Unyielding Wall Lv3
+专注横扫-1秒内不能移动（可以释放技能），同时对前方小范围持续挥砍造成伤害，伤害基于暴击数值	Focused Sweep - Rooted for 1s While Slashing Ahead (Crit-Based)
+专注横扫Lv2	Focused Sweep Lv2
+专注横扫Lv3	Focused Sweep Lv3
+中毒掉血	Poison HP Loss
+主城-参与活动1101【软弹弹问答时间】标记	Town - Joined Event 1101 (Bouncy Quiz Time) Marker
+主城-软弹弹问答-A对B错	Town - Bouncy Quiz - A Right, B Wrong
+主城-软弹弹问答-A错B对	Town - Bouncy Quiz - A Wrong, B Right
+主城-软弹弹问答-报名时地板	Town - Bouncy Quiz - Sign-Up Floor
+主城-软弹弹问答-玩家踩中A标记	Town - Bouncy Quiz - Player on A Marker
+主城-软弹弹问答-玩家踩中B标记	Town - Bouncy Quiz - Player on B Marker
+主城-软弹弹问答-踩中选项地板表现	Town - Bouncy Quiz - Answer Floor Step Visual
+主城-软弹弹问答-转场屏幕效果	Town - Bouncy Quiz - Transition Screen Effect
+主城-软弹弹问答-选A玩家回答正确	Town - Bouncy Quiz - A Answer Correct
+主城-软弹弹问答-选B玩家回答正确	Town - Bouncy Quiz - B Answer Correct
+主城-软弹弹问答-选择正确计数（用于成就）	Town - Bouncy Quiz - Correct Answer Count (Achievement)
+主城-软弹弹问答-选项地板	Town - Bouncy Quiz - Answer Floor
+五人本道中装置获得净化BUFF技能	5-Player Dungeon Mid-Run Device Purify Buff Skill
+五人本道中装置触发BUFF	5-Player Dungeon Mid-Run Device Trigger Buff
+入暮之跃	Dusk Leap
+冰之枪-不断在自身身后凝聚出冰枪向前射击（不跟踪），射速越来越快，但是一旦受到伤害就会被打断，持续10s，伤害基于急速数值	Ice Spear - Ice Spears Fire Forward Ever Faster for 10s, Interrupted When Hit (Haste-Based)
+冰之枪-发射冰枪	Ice Spear - Fire Ice Spear
+冰火哥布林双色扇形（10.16秒）（4.7秒第一次判定）	Ice-Fire Goblin Two-Color Cone (10.16s) (First Check at 4.7s)
+冰火哥布林召唤大小球（4.1秒）	Ice-Fire Goblin Summon Large and Small Orbs (4.1s)
+冰火哥布林召唤小转场旋转球（4.1秒）	Ice-Fire Goblin Summon Minor Transition Spinning Orbs (4.1s)
+冰火哥布林召唤陨石（4.1秒）	Ice-Fire Goblin Summon Meteors (4.1s)
+冰火哥布林大转场旋转球（28.83秒）	Ice-Fire Goblin Great Transition Spinning Orbs (28.83s)
+冰火哥布林属性切换（4.4秒）	Ice-Fire Goblin Element Switch (4.4s)
+冰火哥布林巫师33秒转场冰环特效	Ice-Fire Goblin Mage 33s Transition Ice Ring VFX
+冰火哥布林巫师转场技能无敌加锁BK	Ice-Fire Goblin Mage Transition Skill Invincible + Break Lock
+冰火哥布林平A（3.63秒）	Ice-Fire Goblin Basic Attack (3.63s)
+冰球圆形AOE（大）（7秒判定）（半径9）	Ice Orb Circle AoE (Large) (7s Check) (Radius 9)
+冰球圆形AOE（小）（7秒判定）（半径4）	Ice Orb Circle AoE (Small) (7s Check) (Radius 4)
+分身体天生buff	Clone Innate Buff
+利姆鲁-变身	Rimuru - Transformation
+利姆鲁ATK_01	Rimuru Attack 01
+利姆鲁ATK_01分身体用	Rimuru Attack 01 (Clone)
+利姆鲁ATK_02	Rimuru Attack 02
+利姆鲁ATK_02分身体用	Rimuru Attack 02 (Clone)
+利姆鲁ATK_03	Rimuru Attack 03
+利姆鲁ATK_03分身体用	Rimuru Attack 03 (Clone)
+利姆鲁EX_SKILL_01	Rimuru EX Skill 01
+利姆鲁EX_SKILL_01分身体用	Rimuru EX Skill 01 (Clone)
+利姆鲁SKILL_01	Rimuru Skill 01
+利姆鲁SKILL_01分身体用	Rimuru Skill 01 (Clone)
+利姆鲁SKILL_02	Rimuru Skill 02
+利姆鲁UTR_SKILL	Rimuru Ultimate Skill
+利姆鲁召唤添加buff	Rimuru Summon - Added Buff
+动漫岛-旋转激光最终大风车	Anime Island - Spinning Laser Final Windmill
+动漫岛-旋转激光最终大风车静止版	Anime Island - Spinning Laser Final Windmill (Static)
+卷心菜大集结I-在自己头顶连续凝聚多个追踪法球攻击目标，成功命中后，35秒内再次连续使用，法球数量会越来越多（死亡或切场景或断连都会重新计数），伤害基于幸运数值	Cabbage Rally I - Tracking Orbs Overhead; More Orbs on Repeat Hits Within 35s (Luck-Based)
+卷心菜大集结II-召唤法球攻击敌人的同时，在自身身边的所有玩家处同时召唤法球攻击敌人（跟踪）（伤害远低于上面两个，输出奶用），造成基于幸运数值的伤害	Cabbage Rally II - Your Orbs Also Spawn on Nearby Allies (Tracking, Low Damage, Luck-Based)
+卷心菜大集结II-队友召唤法球	Cabbage Rally II - Ally Summons Orb
+卷心菜大集结IILv2	Cabbage Rally II Lv2
+卷心菜大集结IILv3	Cabbage Rally II Lv3
+卷心菜大集结ⅠLv1	Cabbage Rally I Lv1
+卷心菜大集结ⅠLv2	Cabbage Rally I Lv2
+卷心菜大集结ⅠLv3	Cabbage Rally I Lv3
+卷心菜究极爆裂者三向激光虚拟体（中）（3秒判定）	Cabbage Ultimate Blaster Three-Way Laser Dummy (Center) (3s Check)
+卷心菜究极爆裂者三向激光虚拟体（右）（3秒判定）	Cabbage Ultimate Blaster Three-Way Laser Dummy (Right) (3s Check)
+卷心菜究极爆裂者三向激光虚拟体（左）（3秒判定）	Cabbage Ultimate Blaster Three-Way Laser Dummy (Left) (3s Check)
+卷心菜究极爆裂者三向激光（4.66秒）	Cabbage Ultimate Blaster Three-Way Laser (4.66s)
+卷心菜究极爆裂者上空旋转法球（6.66秒）	Cabbage Ultimate Blaster Overhead Spinning Orbs (6.66s)
+卷心菜究极爆裂者中心上空旋转法球（5.1秒判定）	Cabbage Ultimate Blaster Center Overhead Spinning Orbs (5.1s Check)
+卷心菜究极爆裂者分身向前发射子弹	Cabbage Ultimate Blaster Clone Fires Bullets Forward
+卷心菜究极爆裂者半追踪大普攻（6秒）（废弃）	Cabbage Ultimate Blaster Semi-Tracking Big Basic Attack (6s) (Unused)
+卷心菜究极爆裂者召唤两次分身（5秒）	Cabbage Ultimate Blaster Summon Clones Twice (5s)
+卷心菜究极爆裂者召唤移动圈（2.5秒）（6.5秒判定）	Cabbage Ultimate Blaster Summon Moving Circle (2.5s) (6.5s Check)
+卷心菜究极爆裂者普攻（5.4秒）	Cabbage Ultimate Blaster Basic Attack (5.4s)
+卷心菜究极爆裂者点名召唤包围子弹	Cabbage Ultimate Blaster Targeted Surround Bullets
+卷心菜究极爆裂者点名召唤包围子弹虚拟体（6秒召唤）（废弃）	Cabbage Ultimate Blaster Targeted Surround Bullet Dummy (Summon at 6s) (Unused)
+卷心菜究极爆裂者点名召唤包围子弹（2.5秒）（6.5秒召唤）（废弃）	Cabbage Ultimate Blaster Targeted Surround Bullets (2.5s) (Summon at 6.5s) (Unused)
+卷心菜究极爆裂者简单点名圆形AOE	Cabbage Ultimate Blaster Simple Targeted Circle AoE
+卷心菜究极爆裂者简单点名圆形AOE（2.5秒）（废弃）	Cabbage Ultimate Blaster Simple Targeted Circle AoE (2.5s) (Unused)
+卷心菜究极爆裂者简单点名圆形AOE（3秒判定）	Cabbage Ultimate Blaster Simple Targeted Circle AoE (3s Check)
+卷心菜究极爆裂者转场后标记	Cabbage Ultimate Blaster Post-Transition Marker
+卷心菜究极爆裂者转场天降旋转激光中圈（5秒判定）（20秒结束）	Cabbage Ultimate Blaster Transition Falling Spinning Laser Middle Ring (5s Check) (Ends 20s)
+卷心菜究极爆裂者转场天降旋转激光内圈（5秒判定）（20秒结束）	Cabbage Ultimate Blaster Transition Falling Spinning Laser Inner Ring (5s Check) (Ends 20s)
+卷心菜究极爆裂者转场天降旋转激光外圈（5秒判定）（20秒结束）	Cabbage Ultimate Blaster Transition Falling Spinning Laser Outer Ring (5s Check) (Ends 20s)
+卷心菜究极爆裂者转场技能无敌加锁BK	Cabbage Ultimate Blaster Transition Skill Invincible + Break Lock
+卷心菜究极爆裂者转场技能简单版（2.46秒）	Cabbage Ultimate Blaster Transition Skill Simple (2.46s)
+卷心菜究极爆裂者转场技能（34.18秒）	Cabbage Ultimate Blaster Transition Skill (34.18s)
+卷心菜究极爆裂者转场终结技场中大AOE虚拟体（7.5秒判定）（10秒结束）	Cabbage Ultimate Blaster Transition Finisher Center Big AoE Dummy (7.5s Check) (Ends 10s)
+卷心菜究极爆裂者近战普攻（3秒）	Cabbage Ultimate Blaster Melee Basic Attack (3s)
+卷心菜究极爆裂者追踪圈点名标记	Cabbage Ultimate Blaster Tracking Circle Target Mark
+卷心菜究极爆裂者追踪圈（8秒判定）（移动12格）	Cabbage Ultimate Blaster Tracking Circle (8s Check) (Moves 12 Tiles)
+卷心菜魔法	Cabbage Magic
+双人爱心浮空-交互物控制	Duo Heart Float - Interactable Control
+双人爱心浮空-参与	Duo Heart Float - Join
+双人爱心浮空-参与流程	Duo Heart Float - Join Flow
+双人爱心浮空-发起	Duo Heart Float - Initiate
+双人爱心浮空-发起流程	Duo Heart Float - Initiate Flow
+双人爱心浮空-操作限制	Duo Heart Float - Control Lock
+双人爱心浮空-浮空同步	Duo Heart Float - Float Sync
+反击-持续时间内，自己每次受到伤害都会对周围造成一次基于力量数值的伤害	Counterattack - While Active, Each Hit Taken Deals Strength-Based Damage Around You
+反击Lv2	Counterattack Lv2
+反击Lv3	Counterattack Lv3
+反幻想山脊之牙全体眩晕加地刺（3秒）（6秒判定）	Anti-Fantasy Ridge Fang Party Stun + Ground Spikes (3s) (6s Check)
+反幻想山脊之牙分身吸引砸地后消失（10.4秒）（6秒开始吸引）	Anti-Fantasy Ridge Fang Clone Pull Slam Then Vanishes (10.4s) (Pull from 6s)
+反幻想山脊之牙分身释放地火	Anti-Fantasy Ridge Fang Clone Casts Ground Fire
+反幻想山脊之牙分身释放地火后消失（3秒）	Anti-Fantasy Ridge Fang Clone Casts Ground Fire Then Vanishes (3s)
+反幻想山脊之牙分身释放引力砸地	Anti-Fantasy Ridge Fang Clone Casts Pull Slam
+反幻想山脊之牙召唤地火分身（0.2秒）（持续约24秒）	Anti-Fantasy Ridge Fang Summon Ground Fire Clone (0.2s) (Lasts ~24s)
+反幻想山脊之牙召唤地火虚拟体（11秒）	Anti-Fantasy Ridge Fang Ground Fire Summon Dummy (11s)
+反幻想山脊之牙召唤地火虚拟体（11秒）（转场版）	Anti-Fantasy Ridge Fang Ground Fire Summon Dummy (11s) (Transition)
+反幻想山脊之牙召唤引力砸地分身用虚拟体	Anti-Fantasy Ridge Fang Pull Slam Clone Summon Dummy
+反幻想山脊之牙向场中释放扇形AOE（6秒）	Anti-Fantasy Ridge Fang Cone AoE Toward Center (6s)
+反幻想山脊之牙地刺虚拟体（6秒判定）	Anti-Fantasy Ridge Fang Ground Spike Dummy (6s Check)
+反幻想山脊之牙地火打击虚拟体	Anti-Fantasy Ridge Fang Ground Fire Strike Dummy
+反幻想山脊之牙场中跳跃钢铁预警虚拟体（4.15秒）	Anti-Fantasy Ridge Fang Center Leap Steel Warning Dummy (4.15s)
+反幻想山脊之牙大转场（26.28秒）	Anti-Fantasy Ridge Fang Great Transition (26.28s)
+反幻想山脊之牙平A（1.93秒）	Anti-Fantasy Ridge Fang Basic Attack (1.93s)
+反幻想山脊之牙玩家位置召唤地刺	Anti-Fantasy Ridge Fang Ground Spikes at Player Position
+反幻想山脊之牙眩晕（4秒）	Anti-Fantasy Ridge Fang Stun (4s)
+反幻想山脊之牙跳向场中钢铁穿月环（7.35秒）	Anti-Fantasy Ridge Fang Leap to Center Steel into Donut (7.35s)
+反幻想山脊之牙转场技能无敌加锁BK	Anti-Fantasy Ridge Fang Transition Skill Invincible + Break Lock
+反幻想山脊之牙随机场边跳跃预警虚拟体（4.15秒）	Anti-Fantasy Ridge Fang Random Edge Leap Warning Dummy (4.15s)
+反幻想山脊之牙随机跳向场边（7.48秒）	Anti-Fantasy Ridge Fang Random Leap to Edge (7.48s)
+反幻想材质	Anti-Fantasy Material
+发射火球-史莱姆联动副本用	Fireball Shot - Slime Collab Dungeon
+变身史莱姆	Slime Transformation
+变身史莱姆-幸运	Slime Transformation - Luck
+变身玩具-利姆鲁	Transformation Toy - Rimuru
+召唤大冰球小火球	Summon Large Ice Orb and Small Fireball
+召唤大火球小冰球	Summon Large Fireball and Small Ice Orb
+召唤紫色激光II用虚拟体	Purple Laser II Summon Dummy
+召唤黄色激光II用虚拟体	Yellow Laser II Summon Dummy
+史莱姆联动周本交互提示	Slime Collab Weekly Dungeon Interaction Prompt
+史莱姆联动复活暂时无敌	Slime Collab Brief Invincibility on Revive
+哥布林冰火巫师冰属性形态	Ice-Fire Goblin Mage Ice Form
+哥布林冰火巫师火属性形态	Ice-Fire Goblin Mage Fire Form
+回想体岩盾点名跳跃攻击接怒爆（13.1秒）	Recollection Rock Shield Targeted Leap Attack into Rage Burst (13.1s)
+回想体岩盾点名跳跃攻击接怒爆（转场用）（26.2秒）	Recollection Rock Shield Targeted Leap Attack into Rage Burst (Transition) (26.2s)
+回想体岩盾自动释放技能（二阶段召唤用）	Recollection Rock Shield Auto-Cast (Phase 2 Summon)
+回想体岩盾自动释放技能（转场用）	Recollection Rock Shield Auto-Cast (Transition)
+回想体岩盾跳跃打击预警虚拟体点名标记	Recollection Rock Shield Leap Strike Warning Dummy Target Mark
+回想体岩盾跳跃点名攻击预警虚拟体（4秒）	Recollection Rock Shield Targeted Leap Attack Warning Dummy (4s)
+坏梦（丹佛）	Bad Dream (Denver)
+坚韧意志Lv1	Iron Will Lv1
+坚韧意志Lv2	Iron Will Lv2
+坚韧意志Lv3	Iron Will Lv3
+增加50%治疗量	Healing +50%
+复活后的魔力巨蜥复活鹰和蜘蛛组合技（4.66秒）	Revived Mana Lizard Revive Eagle and Spider Combo (4.66s)
+复活后的魔力巨蜥点名圆形AOE（4.66秒）	Revived Mana Lizard Targeted Circle AoE (4.66s)
+复活的魔力巨蜥点名圆形AOE	Revived Mana Lizard Targeted Circle AoE
+复活的魔力巨蜥点名圆形AOE（5秒）	Revived Mana Lizard Targeted Circle AoE (5s)
+复活的魔力杀手蟹蛛加长版45长度激光I紫色虚拟体（8秒）	Revived Mana Killer Arachnocrab Extended Length-45 Laser I Purple Dummy (8s)
+复活的魔力杀手蟹蛛随机发动两种激光	Revived Mana Killer Arachnocrab Random Two Lasers
+复活的魔力蜘蛛判断放哪个技能用BUFF	Revived Mana Spider Skill Choice Buff
+复活的魔力蜘蛛自动释放激光	Revived Mana Spider Auto-Casts Laser
+复活的魔力雄鹰场边并排子弹召唤阵（紫色）（13秒）（老三战斗版）	Revived Mana Eagle Edge Bullet Row Summon Circle (Purple) (13s) (Third Boss Version)
+复活的魔力雄鹰自动释放飞羽	Revived Mana Eagle Auto-Casts Feathers
+复活的魔力雄鹰随机召唤两种飞羽	Revived Mana Eagle Random Two Feather Summon
+大幅降低职业技能伤害和幸运%的debuff	Class Skill Damage and Luck% Heavily Reduced
+大招6黑核标记	Ultimate 6 Black Core Marker
+奥义！利姆鲁之姿	Secret Art! Rimuru's Form
+奥义！龙威解放	Secret Art! Dragon Might Unleashed
+姆克冲锋加速版（打击直径4）（13.24秒）	Muku Charge Fast (Hit Diameter 4) (13.24s)
+姆克冲锋（打击直径4）（20.87秒）	Muku Charge (Hit Diameter 4) (20.87s)
+姆克喽啰自动释放从天而降AOE	Muku Grunt Auto-Casts Falling AoE
+姆克喽啰自动释放从天而降AOE加速版	Muku Grunt Auto-Casts Falling AoE (Fast)
+姆克喽啰自动释放冲锋（自带无敌）	Muku Grunt Auto-Casts Charge (Invincible)
+姆克喽啰自动释放加速冲锋（自带无敌）	Muku Grunt Auto-Casts Fast Charge (Invincible)
+姆克指挥官二阶段召唤冲锋姆克	Muku Commander Phase 2 Summon Charging Muku
+姆克指挥官单次扇形攻击（4.33秒）	Muku Commander Single Cone Attack (4.33s)
+姆克指挥官召唤冲锋姆克自机狙虚拟体	Muku Commander Summon Charging Muku Aimed Dummy
+姆克指挥官召唤冲锋姆克自机狙虚拟体（加速版）	Muku Commander Summon Charging Muku Aimed Dummy (Fast)
+姆克指挥官召唤冲锋小怪（1.73秒）	Muku Commander Summon Charging Minions (1.73s)
+姆克指挥官召唤天降小怪（1.73秒）	Muku Commander Summon Falling Minions (1.73s)
+姆克指挥官平A（废弃）	Muku Commander Basic Attack (Unused)
+姆克指挥官慢平A（3.66秒）	Muku Commander Slow Basic Attack (3.66s)
+姆克指挥官旋转扇形攻击（13.99秒）	Muku Commander Spinning Cone Attack (13.99s)
+姆克指挥官转场士气提升加速（21.36秒）	Muku Commander Transition Morale Boost Haste (21.36s)
+姆克指挥官转场技能无敌加锁BK	Muku Commander Transition Skill Invincible + Break Lock
+姆克指挥官远程打击虚拟体标记	Muku Commander Ranged Strike Dummy Marker
+姆克指挥官远程打击虚拟体（4.16秒判定）	Muku Commander Ranged Strike Dummy (4.16s Check)
+姆克指挥官远程跳跃打击（5.72秒）	Muku Commander Ranged Leap Strike (5.72s)
+姆克指挥官随机召唤天降姆克虚拟体（快速）	Muku Commander Random Falling Muku Summon Dummy (Fast)
+姆克指挥官随机召唤天降姆克虚拟体（慢速）	Muku Commander Random Falling Muku Summon Dummy (Slow)
+姆克撕裂	Muku Rend
+姆克空降旋转AOE加速版（5.91秒判定）（12.18秒结束）	Muku Airdrop Spinning AoE Fast (5.91s Check) (Ends 12.18s)
+姆克空降旋转AOE（8.46秒判定）（14.73秒结束）	Muku Airdrop Spinning AoE (8.46s Check) (Ends 14.73s)
+实验型卷心菜爆裂者特效	Experimental Cabbage Blaster VFX
+宠物史莱姆移动脚尘	Pet Slime Movement Dust
+寒冰之枪Lv1	Frost Spear Lv1
+寒冰之枪Lv2	Frost Spear Lv2
+寒冰之枪Lv3	Frost Spear Lv3
+寒冰炮台Lv1-在自身头顶放置一个静止不动，不断向前下方固定位置射击冰球的炮台（持续30s），造成基于智力数值的伤害 赋予自己本体2min伤害大幅降低幸运效果大幅降低的debuff	Frost Turret Lv1 - Overhead Turret Fires Ice Orbs Forward for 30s (Intellect-Based); 2min Damage and Luck Down on Self
+寒冰炮台Lv2-在自身头顶放置一个静止不动，不断向前下方固定位置射击冰球的炮台（持续60s），造成基于智力数值的伤害 赋予自己本体2min伤害大幅降低幸运效果大幅降低的debuff	Frost Turret Lv2 - Overhead Turret Fires Ice Orbs Forward for 60s (Intellect-Based); 2min Damage and Luck Down on Self
+寒冰炮台Lv3-在自身头顶放置一个静止不动，不断向前下方固定位置射击冰球的炮台（持续2min），造成基于智力数值的伤害 赋予自己本体2min伤害大幅降低幸运效果大幅降低的debuff	Frost Turret Lv3 - Overhead Turret Fires Ice Orbs Forward for 2min (Intellect-Based); 2min Damage and Luck Down on Self
+小型冰陨石（3秒判定）	Small Ice Meteor (3s Check)
+小型火陨石（3秒判定）	Small Fire Meteor (3s Check)
+山脊之牙分身引力（3秒）	Ridge Fang Clone Pull (3s)
+岩石突刺Lv1	Rock Spike Lv1
+岩石突刺Lv2	Rock Spike Lv2
+岩石突刺Lv3	Rock Spike Lv3
+幻影加速Lv1	Phantom Haste Lv1
+幻影加速Lv2	Phantom Haste Lv2
+幻影加速Lv3	Phantom Haste Lv3
+恢复血量清理CD（立刻生效）	Restore HP and Reset Cooldowns (Instant)
+战略性大撤退Lv1	Strategic Retreat Lv1
+战略性大撤退Lv1（生效用）	Strategic Retreat Lv1 (Effect)
+战略性大撤退Lv2	Strategic Retreat Lv2
+战略性大撤退Lv2（生效用）	Strategic Retreat Lv2 (Effect)
+战略性大撤退Lv3	Strategic Retreat Lv3
+战略性大撤退Lv3（生效用）	Strategic Retreat Lv3 (Effect)
+无敌一次	One-Time Invincibility
+无限体力Lv1	Unlimited Stamina Lv1
+无限体力Lv2	Unlimited Stamina Lv2
+无限体力Lv3	Unlimited Stamina Lv3
+无限体力（生效用）LV1	Unlimited Stamina (Effect) Lv1
+无限体力（生效用）Lv2	Unlimited Stamina (Effect) Lv2
+无限体力（生效用）Lv3	Unlimited Stamina (Effect) Lv3
+星元紊乱	Star Disorder
+暴岚疾冲	Storm Dash
+暴风龙-主动倒计时	Storm Dragon - Active Countdown
+暴风龙-全能增益	Storm Dragon - Versatility Boost
+暴风龙-属性强化	Storm Dragon - Stat Boost
+暴风龙-属性轮替控制	Storm Dragon - Stat Rotation Control
+暴风龙-幸运增益	Storm Dragon - Luck Boost
+暴风龙-急速增益	Storm Dragon - Haste Boost
+暴风龙-战斗技能替换	Storm Dragon - Combat Skill Swap
+暴风龙-暴击增益	Storm Dragon - Crit Boost
+暴风龙-精通增益	Storm Dragon - Mastery Boost
+暴风龙9分钟狂暴初始标记	Storm Dragon 9-Minute Enrage Start Marker
+暴风龙一仇标记（点名排除用）	Storm Dragon Top Threat Marker (Excluded from Targeting)
+暴风龙分身外发光材质	Storm Dragon Clone Glow Material
+暴风龙分身溶解出现	Storm Dragon Clone Dissolve-In
+暴风龙分身自动释放冲锋（自带无敌）	Storm Dragon Clone Auto-Casts Charge (Invincible)
+暴风龙分身自动释放回旋尾（自带无敌）	Storm Dragon Clone Auto-Casts Spin Tail (Invincible)
+暴风龙分身自动释放龙爪灭击（自带无敌）	Storm Dragon Clone Auto-Casts Dragon Claw Strike (Invincible)
+暴风龙召唤背后分身释放龙爪灭击	Storm Dragon Rear Clone Casts Dragon Claw Strike
+暴风龙回场中旋风特效（1.5秒）	Storm Dragon Back to Center Whirlwind VFX (1.5s)
+暴风龙回旋尾分身溶解现身表现（5.55秒）	Storm Dragon Spin Tail Clone Dissolve-In Visual (5.55s)
+暴风龙固定龙卷风标记	Storm Dragon Fixed Tornado Marker
+暴风龙场中召唤随机黑闪电用虚拟体（4秒）	Storm Dragon Center Random Black Lightning Summon Dummy (4s)
+暴风龙大风环（30秒）（关卡事件召唤风环）	Storm Dragon Great Wind Ring (30s) (Stage Event Wind Ring)
+暴风龙拍照用技能（废弃）	Storm Dragon Photo Skill (Unused)
+暴风龙检测技能形式用	Storm Dragon Skill Form Check
+暴风龙死刑点名（4秒）	Storm Dragon Execution Target Mark (4s)
+暴风龙溶解现身表现（1秒）	Storm Dragon Dissolve-In Visual (1s)
+暴风龙溶解隐身表现（1秒）（持续）	Storm Dragon Dissolve-Out Visual (1s) (Lasting)
+暴风龙点名固定龙卷风	Storm Dragon Targeted Fixed Tornado
+暴风龙点名追踪雷云	Storm Dragon Targeted Tracking Thundercloud
+暴风龙点名黑闪电AOE（6秒生效）（半径10）	Storm Dragon Targeted Black Lightning AoE (Hits at 6s) (Radius 10)
+暴风龙点名黑闪电虚拟体	Storm Dragon Targeted Black Lightning Dummy
+暴风龙点名黑闪电赋予debuff	Storm Dragon Targeted Black Lightning Debuff
+暴风龙第一次转场无敌加锁BK（37秒）	Storm Dragon First Transition Invincible + Break Lock (37s)
+暴风龙第一次转场超级风场虚拟体（32.8秒）（5秒开始30秒结束）	Storm Dragon First Transition Super Wind Field Dummy (32.8s) (5s to 30s)
+暴风龙第二次转场超级风场虚拟体（32.8秒）（5秒开始30秒结束）	Storm Dragon Second Transition Super Wind Field Dummy (32.8s) (5s to 30s)
+暴风龙维尔德拉直线雷云虚拟体（20秒）（直径14）（4秒移动）	Storm Dragon Veldora Line Thundercloud Dummy (20s) (Diameter 14) (Moves at 4s)
+暴风龙维尔德拉跟踪雷云虚拟体（20秒）	Storm Dragon Veldora Tracking Thundercloud Dummy (20s)
+暴风龙维鲁德拉分身冲锋（6.2秒判定）	Storm Dragon Veldora Clone Charge (6.2s Check)
+暴风龙维鲁德拉分身释放回旋尾（4.75秒判定）	Storm Dragon Veldora Clone Casts Spin Tail (4.75s Check)
+暴风龙维鲁德拉分身释放龙爪灭击（2.3秒判定）	Storm Dragon Veldora Clone Casts Dragon Claw Strike (2.3s Check)
+暴风龙维鲁德拉召唤直线雷云（4.3秒）（雷云持续20.7秒）（关卡事件）	Storm Dragon Veldora Summon Line Thundercloud (4.3s) (Cloud Lasts 20.7s) (Stage Event)
+暴风龙维鲁德拉召唤随机黑闪电（4.3秒）（关卡事件）	Storm Dragon Veldora Summon Random Black Lightning (4.3s) (Stage Event)
+暴风龙维鲁德拉场景常驻下雨特效	Storm Dragon Veldora Persistent Rain VFX
+暴风龙维鲁德拉平A（2.66秒）	Storm Dragon Veldora Basic Attack (2.66s)
+暴风龙维鲁德拉开场魔素爆发（20.16秒）	Storm Dragon Veldora Opening Magicule Burst (20.16s)
+暴风龙维鲁德拉旋转三龙卷风虚拟体（19秒最后判定）	Storm Dragon Veldora Triple Spinning Tornado Dummy (Final Check at 19s)
+暴风龙维鲁德拉旋转旋风接钢铁接外圈黑闪电爆炸（22.61秒）（回场中）（关卡事件）	Storm Dragon Veldora Spinning Whirlwind into Steel into Outer Black Lightning Blast (22.61s) (Back to Center) (Stage Event)
+暴风龙维鲁德拉横向甩尾范例（废弃）	Storm Dragon Veldora Side Tail Swipe Sample (Unused)
+暴风龙维鲁德拉死刑伤害判定虚拟体（伤害持续1.4秒）	Storm Dragon Veldora Execution Damage Check Dummy (Damage Lasts 1.4s)
+暴风龙维鲁德拉点名一个龙卷风（4.3秒）（9秒判定）	Storm Dragon Veldora Targeted One Tornado (4.3s) (9s Check)
+暴风龙维鲁德拉点名两个闪电AOE（4.3秒）（7秒判定）	Storm Dragon Veldora Targeted Two Lightning AoEs (4.3s) (7s Check)
+暴风龙维鲁德拉点名两个龙卷风（4.3秒）（9秒判定）	Storm Dragon Veldora Targeted Two Tornadoes (4.3s) (9s Check)
+暴风龙维鲁德拉点名前三仇黑闪电死刑（7.96秒）	Storm Dragon Veldora Black Lightning Execution on Top 3 Threat (7.96s)
+暴风龙维鲁德拉点名召唤跟踪雷云（4.3秒）（雷云持续20.7秒）	Storm Dragon Veldora Targeted Tracking Thundercloud (4.3s) (Cloud Lasts 20.7s)
+暴风龙维鲁德拉点名固定扩散龙卷风虚拟体（26秒）	Storm Dragon Veldora Targeted Fixed Spreading Tornado Dummy (26s)
+暴风龙维鲁德拉第一次转场（关卡事件）（37.32秒+）	Storm Dragon Veldora First Transition (Stage Event) (37.32s+)
+暴风龙维鲁德拉第二次转场旋转三龙卷风虚拟体（内圈）（30秒）	Storm Dragon Veldora Second Transition Triple Spinning Tornado Dummy (Inner) (30s)
+暴风龙维鲁德拉第二次转场旋转三龙卷风虚拟体（外圈）（30秒）	Storm Dragon Veldora Second Transition Triple Spinning Tornado Dummy (Outer) (30s)
+暴风龙维鲁德拉第二次转场旋转三龙卷风虚拟体（最外圈）（30秒）	Storm Dragon Veldora Second Transition Triple Spinning Tornado Dummy (Outermost) (30s)
+暴风龙维鲁德拉第二次转场（关卡事件）（36.32秒+）	Storm Dragon Veldora Second Transition (Stage Event) (36.32s+)
+暴风龙维鲁德拉紫吐息（废弃）	Storm Dragon Veldora Purple Breath (Unused)
+暴风龙维鲁德拉腾空召唤分身十字冲（13.66秒+）（回场中）（关卡事件）	Storm Dragon Veldora Airborne Clone Cross Dash (13.66s+) (Back to Center) (Stage Event)
+暴风龙维鲁德拉腾空召唤分身连续回旋尾（17.66秒+）（回场中）	Storm Dragon Veldora Airborne Clone Spin Tail Chain (17.66s+) (Back to Center)
+暴风龙维鲁德拉风环（5秒判定）（29秒）	Storm Dragon Veldora Wind Ring (5s Check) (29s)
+暴风龙维鲁德拉飞向场边向场中喷火（10.1秒）（789阶段废弃）	Storm Dragon Veldora Fly to Edge and Breathe Fire to Center (10.1s) (Unused in Phases 7-9)
+暴风龙维鲁德拉黑色闪电虚拟体（4秒判定）	Storm Dragon Veldora Black Lightning Dummy (4s Check)
+暴风龙维鲁德拉龙卷风扩散伤害判定虚拟体（1秒判定）（直径30）	Storm Dragon Veldora Tornado Spread Damage Check Dummy (1s Check) (Diameter 30)
+暴风龙维鲁德拉龙卷风重叠团灭虚拟体	Storm Dragon Veldora Tornado Overlap Wipe Dummy
+暴风龙腾空十字冲无敌加锁BK（14秒）	Storm Dragon Airborne Cross Dash Invincible + Break Lock (14s)
+暴风龙腾空连续回旋尾无敌加锁BK（18秒）	Storm Dragon Airborne Spin Tail Chain Invincible + Break Lock (18s)
+暴风龙转场大龙卷风引力（25秒）	Storm Dragon Transition Great Tornado Pull (25s)
+暴风龙转场技能外发光材质	Storm Dragon Transition Skill Glow Material
+暴风龙转场直线移动小龙卷风（9秒）	Storm Dragon Transition Moving Line Small Tornado (9s)
+暴风龙追击平A	Storm Dragon Pursuit Basic Attack
+暴风龙龙爪灭击分身半隐型材质	Storm Dragon Dragon Claw Strike Clone Semi-Hidden Material
+毒物弥散Lv1	Toxic Spread Lv1
+毒物弥散Lv2	Toxic Spread Lv2
+毒物弥散Lv3	Toxic Spread Lv3
+治愈领域Lv1	Healing Domain Lv1
+治愈领域Lv2	Healing Domain Lv2
+治愈领域Lv3	Healing Domain Lv3
+派生进度	Follow-Up Progress
+测试用免疫星元紊乱	Test Star Disorder Immunity
+潜能解放lv1	Potential Unleashed Lv1
+潜能解放lv2	Potential Unleashed Lv2
+潜能解放lv3	Potential Unleashed Lv3
+潜能释放Lv1-全属性+10%	Potential Release Lv1 - All Stats +10%
+潜能释放Lv2-全属性+10%	Potential Release Lv2 - All Stats +10%
+潜能释放Lv3-全属性+10%	Potential Release Lv3 - All Stats +10%
+激光III紫色反向虚拟体（9秒）	Laser III Purple Counterclockwise Dummy (9s)
+激光III紫色正向虚拟体（9秒）	Laser III Purple Clockwise Dummy (9s)
+激光III黄色反向虚拟体（9秒）	Laser III Yellow Counterclockwise Dummy (9s)
+激光III黄色正向虚拟体（9秒）	Laser III Yellow Clockwise Dummy (9s)
+激光II紫色虚拟体（9.5秒）	Laser II Purple Dummy (9.5s)
+激光II黄色虚拟体（9.5秒）	Laser II Yellow Dummy (9.5s)
+激光I紫色虚拟体（8秒）	Laser I Purple Dummy (8s)
+激光I黄色虚拟体（9秒）	Laser I Yellow Dummy (9s)
+火焰连射-在自身周围召唤火球炮台，持续10s，持续期间每次使用平A，炮台都会协同向前发射火球子弹（不跟踪），造成基于智力数值的伤害 赋予自己本体2min伤害大幅降低幸运效果大幅降低的debuff	Flame Barrage - Fireball Turrets Fire with Each Basic Attack for 10s (Intellect-Based); 2min Damage and Luck Down on Self
+火焰连射-监听普攻	Flame Barrage - Basic Attack Listener
+火球圆形AOE（大）（7秒判定）（半径9）	Fireball Circle AoE (Large) (7s Check) (Radius 9)
+火球圆形AOE（小）（7秒判定）（半径4）	Fireball Circle AoE (Small) (7s Check) (Radius 4)
+炎光贯流激活	Blazing Torrent Activation
+生命之火-吸引周围的怪物至身边，随后对自身周围造成基于自己当前生命值的火焰伤害	Fire of Life - Pulls Nearby Monsters In, Then Deals Fire Damage Based on Current HP
+生命燃烧奥义Lv1	Life Burn Secret Art Lv1
+生命燃烧奥义Lv2	Life Burn Secret Art Lv2
+生命燃烧奥义Lv3	Life Burn Secret Art Lv3
+生命结界Lv1	Life Barrier Lv1
+生命结界Lv2	Life Barrier Lv2
+生命结界Lv3	Life Barrier Lv3
+生命结界：生命值+60%	Life Barrier: HP +60%
+砂岩冲击-呼唤砂岩缠绕自身，持续对周围怪物造成基于自己精通数值的伤害	Sandstone Impact - Sandstone Wraps You, Dealing Mastery-Based Damage to Nearby Monsters
+神之怒虚拟体	Wrath of God Dummy
+绝对防御屏障Lv1	Absolute Defense Barrier Lv1
+绝对防御屏障Lv2	Absolute Defense Barrier Lv2
+绝对防御屏障Lv3	Absolute Defense Barrier Lv3
+联动五人本道中额外净化技能	Collab 5-Player Dungeon Mid-Run Extra Purify Skill
+自身位置召唤姆克指挥官远程打击虚拟体	Summon Muku Commander Ranged Strike Dummy at Own Position
+自身位置召唤暴风龙回旋尾分身	Summon Storm Dragon Spin Tail Clone at Own Position
+苍穹龙舞	Sky Dragon Dance
+蓝色闪电	Blue Lightning
+被击中后暂时免疫星元紊乱	Brief Star Disorder Immunity After Being Hit
+被召唤的卷心菜爆裂者自动释放技能	Summoned Cabbage Blaster Auto-Cast
+超级净化Lv1	Super Purify Lv1
+超级净化Lv2	Super Purify Lv2
+超级净化Lv3	Super Purify Lv3
+超速再生Lv1	Hyper Regeneration Lv1
+超速再生Lv2	Hyper Regeneration Lv2
+超速再生Lv3	Hyper Regeneration Lv3
+转场旋转冰球伤害判定虚拟体	Transition Spinning Ice Orb Damage Check Dummy
+转场旋转冰球虚拟体（35秒）（改后26秒）	Transition Spinning Ice Orb Dummy (35s) (Now 26s)
+转场旋转火球伤害判定虚拟体	Transition Spinning Fireball Damage Check Dummy
+转场旋转火球虚拟体（35秒）（改后28.5秒）	Transition Spinning Fireball Dummy (35s) (Now 28.5s)
+转生位阶增伤	Rebirth Rank Damage Bonus
+载具-岚牙加速	Mount - Storm Fang Boost
+载具-岚牙加速预表现	Mount - Storm Fang Boost Pre-Visual
+载具-暴风龙5人版隐藏乘客01	Mount - Storm Dragon 5-Seat Hidden Passenger 01
+载具-暴风龙5人版隐藏乘客02	Mount - Storm Dragon 5-Seat Hidden Passenger 02
+载具-暴风龙5人版隐藏乘客03	Mount - Storm Dragon 5-Seat Hidden Passenger 03
+载具-暴风龙5人版隐藏乘客04	Mount - Storm Dragon 5-Seat Hidden Passenger 04
+载具-暴风龙切换至飞行姿态	Mount - Storm Dragon Switch to Flight
+载具-暴风龙天生buff判断	Mount - Storm Dragon Innate Buff Check
+载具-暴风龙盘旋客户端特效	Mount - Storm Dragon Hover Client VFX
+载具-暴风龙起跳特效	Mount - Storm Dragon Takeoff VFX
+载具-暴风龙跳跃落地特效	Mount - Storm Dragon Jump Landing VFX
+载具-暴风龙陆地正常跑特效	Mount - Storm Dragon Ground Run VFX
+载具-暴风龙陆地疾跑特效	Mount - Storm Dragon Ground Sprint VFX
+载具-暴风龙飞行疾跑特效	Mount - Storm Dragon Flight Sprint VFX
+载具-通用跳阶段标记	Mount - Generic Jump Phase Marker
+载具溶解出现（不包含主角）	Mount Dissolve-In (Excluding Player)
+进本后给玩家添加转生位阶增伤	Add Rebirth Rank Damage Bonus to Players on Dungeon Entry
+退出利姆鲁变身	Exit Rimuru Transformation
+通用BK时删除狂暴	Generic Remove Enrage on Break
+通用场中标记	Generic Arena Center Marker
+通用场边标记	Generic Arena Edge Marker
+通用天生免疫硬直	Generic Innate Stagger Immunity
+通用无敌	Generic Invincibility
+通用锁BK	Generic Break Lock
+道中狂暴雄鹰扇形AOE	Mid-Dungeon Frenzied Eagle Cone AoE
+道具使用后设置体验利姆鲁	Set Rimuru Trial After Item Use
+锁定攻击-和目标持续连线30s，对目标持续造成伤害（伤害会越来越高），但如果距离目标太远则会扯断连线，伤害基于精通数值	Lock-On Attack - 30s Tether to the Target Dealing Rising Mastery-Based Damage; Breaks if Too Far
+锁定攻击用特效	Lock-On Attack VFX
+闪电爆裂-易伤	Lightning Burst - Vulnerability
+闪电爆裂Lv1	Lightning Burst Lv1
+闪电爆裂Lv2	Lightning Burst Lv2
+闪电爆裂Lv3	Lightning Burst Lv3
+闪电连射Lv1	Lightning Barrage Lv1
+闪电连射Lv2	Lightning Barrage Lv2
+闪电连射Lv3	Lightning Barrage Lv3
+随机召唤冰陨石虚拟体（持续9秒）	Random Ice Meteor Summon Dummy (Lasts 9s)
+随机召唤火陨石虚拟体（持续9秒）	Random Fire Meteor Summon Dummy (Lasts 9s)
+雪球玩法-初次获取雪球冷却	Snowball Game - First Snowball Pickup Cooldown
+雪球玩法-区域资格	Snowball Game - Zone Eligibility
+雪球玩法-被抢保护	Snowball Game - Steal Protection
+雪球玩法-雪人	Snowball Game - Snowman
+雪球玩法-雪球	Snowball Game - Snowball
+雪球玩法-雪球冲锋	Snowball Game - Snowball Charge
+雪球玩法-雪球滚滚	Snowball Game - Rolling Snowball
+霸者的咆哮-攻击降低40%	Overlord's Roar - Attack -40%
+霸者的咆哮Lv1	Overlord's Roar Lv1
+霸者的咆哮Lv2	Overlord's Roar Lv2
+霸者的咆哮Lv3	Overlord's Roar Lv3
+顽皮互动	Playful Interaction
+风翼流转	Wind Wing Flow
+飞羽III（棕色）（16.5秒）	Feathers III (Brown) (16.5s)
+飞羽III（紫色）（反向旋转）（20秒）	Feathers III (Purple) (Counterclockwise) (20s)
+飞羽III（紫色）（正向旋转）（20秒）	Feathers III (Purple) (Clockwise) (20s)
+首领战7分钟狂暴初始标记加词缀效果	Boss Fight 7-Minute Enrage Start Marker + Affix Effect
+马入暮拖尾	Dusk Steed Trail
+魔力丝线	Mana Thread
+魔力巨蜥二连运动会（6.66秒）（持续15秒）	Mana Lizard Double Field Day (6.66s) (Lasts 15s)
+魔力巨蜥召唤治疗环（2.67秒）（持续24秒）	Mana Lizard Summon Healing Ring (2.67s) (Lasts 24s)
+魔力巨蜥圆形AOE点名（8秒判定）	Mana Lizard Circle AoE Target Mark (8s Check)
+魔力巨蜥复活狂暴转阶段（6.16秒）	Mana Lizard Revive Frenzy Phase Change (6.16s)
+魔力巨蜥平A（3.16秒）	Mana Lizard Basic Attack (3.16s)
+魔力巨蜥月环虚拟体（10秒）（8秒判定）	Mana Lizard Donut Dummy (10s) (8s Check)
+魔力巨蜥死刑点名	Mana Lizard Execution Target Mark
+魔力巨蜥死刑虚拟体	Mana Lizard Execution Dummy
+魔力巨蜥死刑（4.66秒）	Mana Lizard Execution (4.66s)
+魔力巨蜥治疗圈虚拟体（23秒）	Mana Lizard Healing Circle Dummy (23s)
+魔力巨蜥点名圆形AOE虚拟体	Mana Lizard Targeted Circle AoE Dummy
+魔力巨蜥狂暴转阶段前锁血	Mana Lizard HP Lock Before Frenzy Phase
+魔力巨蜥狂暴转阶段超级复活回血	Mana Lizard Frenzy Phase Super Revive Heal
+魔力巨蜥自疗BUFF	Mana Lizard Self-Heal Buff
+魔力巨蜥贯穿直线AOE（9秒判定）	Mana Lizard Piercing Line AoE (9s Check)
+魔力巨蜥转阶段锁BK	Mana Lizard Phase Change Break Lock
+魔力巨蜥连线用标记	Mana Lizard Tether Marker
+魔力护盾lv1	Mana Shield Lv1
+魔力护盾lv2	Mana Shield Lv2
+魔力护盾lv3	Mana Shield Lv3
+魔力杀手蟹蛛平A（4.26秒）	Mana Killer Arachnocrab Basic Attack (4.26s)
+魔力杀手蟹蛛扇形喷毒（5.41秒）	Mana Killer Arachnocrab Poison Cone (5.41s)
+魔力杀手蟹蛛激光III（10.36秒）	Mana Killer Arachnocrab Laser III (10.36s)
+魔力杀手蟹蛛激光II（10.86秒）	Mana Killer Arachnocrab Laser II (10.86s)
+魔力杀手蟹蛛激光I（11.36秒）	Mana Killer Arachnocrab Laser I (11.36s)
+魔力杀手蟹蛛魔力狂暴（3.79秒）	Mana Killer Arachnocrab Mana Frenzy (3.79s)
+魔力爆破	Mana Blast
+魔力狂暴形态（蜘蛛）	Mana Frenzy Form (Spider)
+魔力狂暴形态（蜥蜴）	Mana Frenzy Form (Lizard)
+魔力狂暴形态（鹰）	Mana Frenzy Form (Eagle)
+魔力生物复活特效	Mana Creature Revive VFX
+魔力羽毛	Mana Feather
+魔力蜘蛛激光III反向点名	Mana Spider Laser III Counterclockwise Target Mark
+魔力蜘蛛激光III正向点名	Mana Spider Laser III Clockwise Target Mark
+魔力蜘蛛激光III紫色反向点名	Mana Spider Laser III Purple Counterclockwise Target Mark
+魔力蜘蛛激光III紫色正向点名	Mana Spider Laser III Purple Clockwise Target Mark
+魔力雄鹰两侧十字自机狙紫色飞羽召唤球	Mana Eagle Side Cross Aimed Purple Feather Summon Orb
+魔力雄鹰半场召唤阵（棕色）	Mana Eagle Half-Arena Summon Circle (Brown)
+魔力雄鹰固定子弹召唤阵（10秒）	Mana Eagle Fixed Bullet Summon Circle (10s)
+魔力雄鹰场边并排子弹召唤阵（棕色）（10秒）	Mana Eagle Edge Bullet Row Summon Circle (Brown) (10s)
+魔力雄鹰场边并排子弹召唤阵（紫色）（10秒）	Mana Eagle Edge Bullet Row Summon Circle (Purple) (10s)
+魔力雄鹰扇形攻击（双形态）（5.5秒）	Mana Eagle Cone Attack (Dual Form) (5.5s)
+魔力雄鹰死刑点名	Mana Eagle Execution Target Mark
+魔力雄鹰死刑虚拟体	Mana Eagle Execution Dummy
+魔力雄鹰死刑（3.82秒）	Mana Eagle Execution (3.82s)
+魔力雄鹰爪击平A（2.17秒）	Mana Eagle Claw Basic Attack (2.17s)
+魔力雄鹰飞羽III（双形态）（回场中）（20.6秒）	Mana Eagle Feathers III (Dual Form) (Back to Center) (20.6s)
+魔力雄鹰飞羽II（双形态）（回场中）（10.6秒）	Mana Eagle Feathers II (Dual Form) (Back to Center) (10.6s)
+魔力雄鹰飞羽I（双形态）（回场中）（11.4秒）	Mana Eagle Feathers I (Dual Form) (Back to Center) (11.4s)
+魔力雄鹰魔力狂暴（6秒）	Mana Eagle Mana Frenzy (6s)
+魔素共鸣	Magicule Resonance
+龙翼巡天	Dragon Wing Patrol
+（废弃）卷心菜大集结II-队友召唤法球Lv2	(Unused) Cabbage Rally II - Ally Summons Orb Lv2
+（废弃）卷心菜大集结II-队友召唤法球Lv3	(Unused) Cabbage Rally II - Ally Summons Orb Lv3
+# Season 4 Psychoscope "Dreamlike Arrow Rain" family (official name from SeasonTalentTemplateTable). The ——箭 rows are
+# its sub-buffs; 3002411 (stacks) is the counter players see, so it carries the plain name (matches CooldownBar).
+【梦幻箭雨】	Dreamlike Arrow Rain
+——箭层数	Dreamlike Arrow Rain
+——箭内置CD	Dreamlike Arrow Rain CD
+——箭自删除buff	Dreamlike Arrow Rain Self-Remove
+——箭自召唤	Dreamlike Arrow Rain Self-Summon
+# Psychoscope effects whose Chinese name is an everyday word (kept out of the official terms, see OFFICIAL_STOP).
+援护	Safeguard
+调谐	Tuning

@@ -14,6 +14,19 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [2.43.0] - 2026-12-25
+_**2.43.0** (minor) — English names for Season 4 effects and skills. The framework's English game-text table (`IGameText`) is rebuilt from the Season 4 game tables, and `IGameText.ResolveDisplayName` never hands back a placeholder name any more. No API shape change; no plugin rebuild. In-game validated on SEA 2026-12-25 (CooldownBar, TargetLens)._
+### Fixed
+- Hidden Season 4 effects and skills (boss mechanics, the Slime collab, new class effects, event effects) now show an English name in mod tools instead of a number like "Buff 10104".
+- Psychoscope effects now show their official English names (for example "Dreamlike Arrow Rain").
+- Mods no longer show the game's internal stand-in text (such as a Chinese filler name) for an effect that has no name; they show its number instead.
+### Developer notes
+- **Table rebuilt** (`src/Stellar.Application/Resources/GameText.en.tsv.zst`) from `release_4.7_v1.0.46838.0` (was `release_3.7_2`, Season 3), with RaidManager's Death Recap design-name file (13.5k labels, incl. 1,854 Season 4 names) and the new `tools/gametext/design_supplement_s4.en.tsv` (463 hand-translated Season 4 labels: Storm Dragon Veldora / Rimuru collab, Mana Eagle/Lizard/Arachnocrab, Muku Commander, Cabbage Ultimate Blaster, Anti-Fantasy Ridge Fang, Bouncy Quiz, roguelike skills). New repeatable `--design-supplement` argument in `build_gametext.py`: an exact supplement entry wins over the whole translation chain. Rows: 10,015 buffs + 4,794 skills → 12,009 + 5,524; 185 KB → 217 KB compressed.
+- Hidden rows (no real name) of the current build left without an English name: buffs 1,816 → 68, skills 637 → 15. Every remaining one has an empty design label in the game data, so there is nothing to translate; they resolve to "Buff <id>" / "Skill <id>".
+- **`IGameText.ResolveDisplayName` contract:** the chain is game name (if real) → English name → English design name (`isDesignFallback = true`) → game name if real → `"Buff <id>"` / `"Skill <id>"` by kind (`isDesignFallback = false`, the label already carries the id). Up to 2.42 the last step returned a non-blank placeholder game name (the extraction filler 气刃突刺计数 / 场地标记01 / "Spirit Blade Thrust count" or another id's "Buff <n>") as-is, so callers had to re-check the result with `IsPlaceholderName`. Existing re-checks keep working (the id label is itself a placeholder per `IsPlaceholderName`); CombatMeter, CooldownBar and TargetLens behave the same.
+- `GetDescription` is unchanged: fillers are dropped when the table is built, so it never returns one.
+- **Psychoscope names** from `SeasonTalentEffectOrdinaryTable` (new `--season-talent-table` argument, +74 labels). The everyday words 援护/调谐 are no longer treated as terms. `build_gametext.py` output is now deterministic: the whole-label fallback order no longer depends on the hash seed.
+
 ## [2.42.0] - 2026-12-25
 _**2.42.0** (minor) — every facial expression, the boss HP reader fixed for game patch v1.0.46838.0, the cursor while editing the layout, and game-region detection from the running game. Adds `IPosing.AllExpressions` and `ExpressionInfo.Kind` (Abstractions 2.42.0): every face in the game's tables, unlocked or not, the photo-partner NPC faces included, for local posing. Additive (a new base interface only the framework implements; an init-only property; new `GameRegion` values); no plugin rebuild. All four in-game validated 2026-12-25 (region: SEA → `sea`, Global → `global`)._
 ### Added

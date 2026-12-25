@@ -9,7 +9,13 @@ Inputs (see README.md in this folder for where they live):
   --buff-table   extracted BuffTable.json of the CURRENT game build (English Name/Desc for real rows, Chinese NameDesign).
   --skill-table  extracted SkillTable.json of the current build (same shape).
   --talent-table extracted TalentTable.json of the current build (Chinese `Des` = talent name -> English `TalentName`).
+  --season-talent-table  optional: extracted SeasonTalentEffectOrdinaryTable.json (Psychoscope effects). Each effect
+                 row's official English `Name` is paired with the Chinese NameDesign of the buff its `Effect` grants
+                 ([3, buffId, n]): 幻想冲击 -> "Fantasia Impact", 迷幻梦境 -> "Mirage Dream".
   --design-tsv   `<chinese design label>\t<english>` translations (the Death Recap file).
+  --design-supplement  optional, repeatable: more `<chinese design label>\t<english>` files kept in THIS folder
+                 (design_supplement_*.en.tsv) for labels the chain below cannot translate (new-season bosses, collab
+                 content). An exact supplement entry wins over the whole chain; entries are never used as fragments.
   --out          output .tsv.zst path.
   --samples      optional: ids to print before/after for (comma separated).
 
@@ -17,9 +23,10 @@ Rules:
   * An extracted row with no localized name/desc carries a FILLER string instead of "" ("气刃突刺计数" for buffs,
     "场地标记01" for skills; the community dump's English filler is "Spirit Blade Thrust count"). Fillers become "".
   * Name/Desc: current build first, then the community dump (real names are never rewritten).
-  * NameDesign/Note (Chinese design labels) go through the "official first, then Death Recap" chain, see translate():
+  * NameDesign/Note (Chinese design labels) go through the "official first, then Death Recap" chain, see translate()
+    (an exact --design-supplement entry is taken as-is before step 1):
       1. official terms: every Chinese term the game itself names in English (Skill/Buff NameDesign -> Name,
-         Talent Des -> TalentName) is substituted longest-match-first, so labels use the in-game wording
+         Talent Des -> TalentName, Psychoscope buff NameDesign -> effect Name) is substituted longest-match-first, so labels use the in-game wording
          (聚能射击附加钢制喙 -> "Radiance Barrage adds Steel Beak");
       2. the Chinese left between those terms: Death Recap exact label, then Death Recap entries / the small
          connector GLOSSARY below for the fragments;
@@ -50,6 +57,9 @@ OFFICIAL_STOP = {
     "中毒", "流血", "虚弱", "易伤", "嘲讽", "移速", "攻速", "暴击", "格挡", "闪避", "持续", "效果", "触发", "状态",
     "技能", "普攻", "大招", "子弹", "爆炸", "范围", "区域", "怪物", "玩家", "队友", "目标", "自身", "能量", "充能",
     "跳跃", "冲刺", "位移", "定身", "恐惧", "睡眠", "变身", "吸血", "反伤", "回血", "加血", "扣血", "传送", "测试",
+    # Psychoscope effect names that are also everyday words (援护 "Safeguard" in 盾兵援护读条 = a shieldbearer's support
+    # cast; 调谐 "tuning" in tower-defense labels). Their own rows are named by the supplement instead.
+    "援护", "调谐",
 }
 
 # Connector / suffix words used inside design labels. Death Recap wording where it has one ("Sub-Buff", "Stacks").
@@ -139,9 +149,10 @@ def build_official(sources, log):
 
 
 class Translator:
-    def __init__(self, official, design, community_by_label):
+    def __init__(self, official, design, community_by_label, supplement=None):
         self.official = official
         self.design = design
+        self.supplement = supplement or {}
         self.frag = dict(GLOSSARY)
         for zh, en in design.items():                   # short Death Recap entries double as fragments
             if PURE_HAN.match(zh) and len(zh) <= 6 and clean(en):
@@ -215,13 +226,18 @@ class Translator:
     def _swap_terms(self, zh, en):
         for term, official in self.official.items():
             if term in zh:
-                for alt in self.renderings.get(term, ()):
+                # Longest wording first, in a fixed order: iterating the raw set made the output depend on the
+                # process's string-hash seed when one wording contains another ("Vortex Strike" inside "Divine ...").
+                for alt in sorted(self.renderings.get(term, ()), key=lambda a: (-len(a), a)):
                     en = re.sub(r"(?i)(?<![A-Za-z])" + re.escape(alt) + r"(?![A-Za-z])", official, en)
         return en
 
     def translate(self, zh, community_en):
-        """-> (english, how), how = official | recap-exact | recap-fragments | recap-whole | community | none."""
+        """-> (english, how), how = supplement | official | recap-exact | recap-fragments | recap-whole | community | none."""
         zh = (zh or "").strip() if isinstance(zh, str) else ""
+        sup = clean(self.supplement.get(zh)) if zh else ""
+        if sup:
+            return sup, "supplement"
         if not zh:
             return clean(community_en), ("community" if clean(community_en) else "none")
         used = {"official": 0, "recap": 0}
@@ -265,6 +281,8 @@ def main():
     ap = argparse.ArgumentParser()
     for a in ("--buff-en", "--buff-table", "--skill-table", "--talent-table", "--design-tsv", "--out"):
         ap.add_argument(a, required=True)
+    ap.add_argument("--design-supplement", action="append", default=[])
+    ap.add_argument("--season-talent-table", default="")
     ap.add_argument("--samples", default="")
     args = ap.parse_args()
 
@@ -273,19 +291,32 @@ def main():
     skill_cn = json.load(open(args.skill_table, encoding="utf-8"))
     talent = json.load(open(args.talent_table, encoding="utf-8"))
     design = load_tsv(args.design_tsv)
+    supplement = {}
+    for path in args.design_supplement:
+        supplement.update(load_tsv(path))
 
     log = {}
     buff_rows = [dict(r, Name=first(clean(r.get("Name")), clean(buff_en.get(k, {}).get("Name"))))
                  for k, r in buff_cn.items()]
+    # Psychoscope (season talent) effects name the buff they grant officially; the buff row itself is hidden (filler
+    # Name). Effect type 3 = add buff. One buff id reused by two seasons' effects ("Phantom Arrow" / "Dreamlike Arrow
+    # Rain") gives a tie, which build_official drops.
+    season = []
+    if args.season_talent_table:
+        for r in json.load(open(args.season_talent_table, encoding="utf-8")).values():
+            for eff in r.get("Effect") or []:
+                if len(eff) >= 2 and eff[0] == 3 and str(eff[1]) in buff_cn:
+                    season.append({"zh": buff_cn[str(eff[1])].get("NameDesign"), "en": r.get("Name")})
     official = build_official([(0, skill_cn.values(), "NameDesign", "Name"),
                                (1, talent.values(), "Des", "TalentName"),
+                               (1, season, "zh", "en"),
                                (2, buff_rows, "NameDesign", "Name")], log)
     community_by_label = {}
     for k, r in buff_cn.items():
         lab, en = (r.get("NameDesign") or "").strip(), clean(buff_en.get(k, {}).get("NameDesign"))
         if lab and en:
             community_by_label.setdefault(lab, en)
-    tr = Translator(official, design, community_by_label)
+    tr = Translator(official, design, community_by_label, supplement)
 
     how = collections.Counter()
     labels = {}
@@ -298,6 +329,8 @@ def main():
 
     rows = []
     stats = {"B": [0, 0], "S": [0, 0]}   # rows, rows with design
+    # Rows of the CURRENT build with no real name and no English design name: a plugin can only show "Buff <id>".
+    unnamed = {"B": [0, 0], "S": [0, 0]}  # unnamed, of which have no design label at all
     for sid in sorted(set(buff_en) | set(buff_cn), key=int):
         en, cur = buff_en.get(sid, {}), buff_cn.get(sid, {})
         name = first(clean(cur.get("Name")), clean(en.get("Name")))
@@ -308,6 +341,8 @@ def main():
             else design_of(note_zh, en.get("Note"))
         labels[("B", int(sid))] = (cur.get("NameDesign"), first(clean(en.get("NameDesign")),
                                                                  clean(design.get((cur.get("NameDesign") or "").strip()))), dsgn)
+        if sid in buff_cn and not name and not dsgn:
+            unnamed["B"][0] += 1; unnamed["B"][1] += not (cur.get("NameDesign") or "").strip()
         if name or dsgn or desc or note:
             rows.append(("B", int(sid), name, dsgn, desc, note))
             stats["B"][0] += 1; stats["B"][1] += bool(dsgn)
@@ -316,6 +351,8 @@ def main():
         name, desc = clean(cur.get("Name")), clean(cur.get("Desc"))
         dsgn = design_of(cur.get("NameDesign"), "")
         labels[("S", int(sid))] = (cur.get("NameDesign"), clean(design.get((cur.get("NameDesign") or "").strip())), dsgn)
+        if not name and not dsgn:
+            unnamed["S"][0] += 1; unnamed["S"][1] += not (cur.get("NameDesign") or "").strip()
         if name or dsgn or desc:
             rows.append(("S", int(sid), name, dsgn, desc, ""))
             stats["S"][0] += 1; stats["S"][1] += bool(dsgn)
@@ -330,6 +367,8 @@ def main():
     print("design/note labels by source: " + ", ".join(f"{k} {v}" for k, v in how.most_common()), file=sys.stderr)
     print(f"buff rows {stats['B'][0]} (design {stats['B'][1]}), skill rows {stats['S'][0]} (design {stats['S'][1]}); "
           f"raw {len(raw):,} B -> zstd {len(packed):,} B", file=sys.stderr)
+    print(f"unnamed (no name, no design name): buffs {unnamed['B'][0]} ({unnamed['B'][1]} with no design label), "
+          f"skills {unnamed['S'][0]} ({unnamed['S'][1]} with no design label)", file=sys.stderr)
     for s in filter(None, args.samples.split(",")):
         kind, _, i = s.partition(":") if ":" in s else ("B", "", s)
         zh, before, after = labels.get((kind, int(i)), ("", "", ""))
