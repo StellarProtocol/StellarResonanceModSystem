@@ -19,10 +19,10 @@ public static class FrameworkVersion
     /// <summary>
     /// Current framework version. Plain SemVer (no pre-release suffix) keeps the
     /// BepInEx chainloader happy.
+    /// 2.44.0 adds <c>GameTextureElement.Opacity</c>: a live, poll-diffed alpha (0..1) for a game-texture icon, e.g. to dim an offline member's class icon; additive (init property, null = opaque as before). Runtime: character portraits show the model's front instead of a mirrored back view.
     /// 2.43.0 (runtime-only, no API shape change): <c>IGameText</c>'s English table rebuilt from the Season 4 game tables (+ a Season 4 design-label supplement), and <c>IGameText.ResolveDisplayName</c> never returns a placeholder game name — its last resort is "Buff &lt;id&gt;" / "Skill &lt;id&gt;".
     /// 2.42.0 adds <c>IPosing.AllExpressions</c> + <c>ExpressionInfo.Kind</c> (via the new base interface <c>IExpressionCatalog</c>): every face in the game's tables, unlocked or not, NPC photo-partner faces included; additive (interface member only the framework implements, init-only property). Runtime: boss HP is read from <c>AttrHp</c>/<c>AttrMaxHp</c> after game patch v1.0.46838.0, and the layout editor shows the cursor while editing.
-    /// 2.41.0 (runtime-only, no API change): the game's camera mode no longer ends the photo scene, and <c>IInventory.GetModules</c> reads modules live from the game's Lua mirror (no relog for new modules).
-    /// 2.40.0 adds <c>SummonOptions.ShowWeapon</c>: keep a summon's weapon drawn (default off = hidden, as before); additive (init property).
+    /// 2.41.0 (runtime-only, no API change): the game's camera mode no longer ends the photo scene, and <c>IInventory.GetModules</c> reads modules live from the game's Lua mirror (no relog for new modules). 2.40.0 adds <c>SummonOptions.ShowWeapon</c>: keep a summon's weapon drawn (default off = hidden, as before); additive (init property).
     /// 2.39.0 adds <c>MeterRowElement.ReserveNameBadge</c> + <c>MeterRowData.NameBadge</c>/<c>NameBadgeUv</c>: an opt-in fixed slot right after a meter row's name for a small badge (e.g. a teammate head mark); additive (init property + struct fields).
     /// 2.38.0 adds <c>VisibilityLayers.StellarHud</c>: hide only HUD-category Stellar windows (additive enum bit; older frameworks ignore it); it also adds <c>LiveBoxElement</c> (a box that re-lays-out/redraws only itself), <c>IPosing.PosedModel</c> (a posed copy's game model), <c>IPosePlacement</c> on every pose target (<c>SetPlacement</c> / keep-the-copy <c>ResetPose</c> / <c>IsCopy</c>; a placement on you makes a copy of you),<c>ISummons</c> (summon an absent player; <c>ISummoned.Portrait</c>) and <c>ComboRow</c> Picture / Tag / OnAction (portrait, chip and ✕ button per list row).
     /// 2.37.0 adds <c>IPersonVisibility</c> (<c>IPluginServices.PersonVisibility</c>): hide specific people on this screen,
@@ -496,5 +496,5 @@ public static class FrameworkVersion
     /// lookup (periodic freeze); 1.4.0 added <c>IWindowControl.SetVisiblePersist</c>
     /// plus the native-UI grab-box / cutscene-reposition fixes.
     /// </summary>
-    public const string Value = "2.43.0";
+    public const string Value = "2.44.0";
 }

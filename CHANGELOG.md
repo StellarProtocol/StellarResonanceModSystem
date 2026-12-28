@@ -14,6 +14,16 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [2.44.0] - 2026-12-28
+_**2.44.0** (minor) — game icons in mod windows can be faded, and character portraits face the right way. Additive API (`GameTextureElement.Opacity`); plugins built for older frameworks keep working unchanged. Portrait fix in-game validated on SEA 2026-12-28 (EntityInspector: left/right, sheer stockings, side-view depth). `Opacity` built and deployed; its first user (EntityInspector offline party icons) not yet seen in game._
+### Added
+- Mod tools can now show a game icon faded, for example the class icon of a party member who is offline.
+### Fixed
+- Character portraits in mod tools show the character's front instead of a mirrored back view (left and right were swapped, and sheer stockings showed as solid dark).
+### Developer notes
+- **`GameTextureElement.Opacity`** (`Func<float>?`, init property): live alpha (0..1, clamped) for the icon's RawImage, polled in the same binding pass as `Texture`/`Uv` while the element is visible and written only when the value changes. Null (default) = no alpha write, byte-identical to 2.43. Init-only, so no record constructor change: plugins compiled against older Abstractions bind unchanged.
+- Portrait renderer: the plain ortho matrix goes to `SetViewProjectionMatrices` (no double reversed-Z), `SetInvertCulling` dropped, model yaw 180 like the game's UI model views, `_WorldSpaceCameraPos` set for view-dir shading; one-shot draw-set log per model load.
+
 ## [2.43.0] - 2026-12-25
 _**2.43.0** (minor) — English names for Season 4 effects and skills. The framework's English game-text table (`IGameText`) is rebuilt from the Season 4 game tables, and `IGameText.ResolveDisplayName` never hands back a placeholder name any more. No API shape change; no plugin rebuild. In-game validated on SEA 2026-12-25 (CooldownBar, TargetLens)._
 ### Fixed
