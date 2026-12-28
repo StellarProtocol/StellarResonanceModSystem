@@ -19,7 +19,7 @@ _**2.44.0** (minor) — game icons in mod windows can be faded, and character po
 ### Added
 - Mod tools can now show a game icon faded, for example the class icon of a party member who is offline.
 ### Fixed
-- Character portraits in mod tools show the character's front instead of a mirrored back view.
+- Character portraits in mod tools show the character's front instead of a mirrored back view (left and right were swapped, and sheer stockings showed as solid dark).
 ### Developer notes
 - **`GameTextureElement.Opacity`** (`Func<float>?`, init property): live alpha (0..1, clamped) for the icon's RawImage, polled in the same binding pass as `Texture`/`Uv` while the element is visible and written only when the value changes. Null (default) = no alpha write, byte-identical to 2.43. Init-only, so no record constructor change: plugins compiled against older Abstractions bind unchanged.
 - Portrait renderer: the plain ortho matrix goes to `SetViewProjectionMatrices` (no double reversed-Z), `SetInvertCulling` dropped, model yaw 180 like the game's UI model views, `_WorldSpaceCameraPos` set for view-dir shading; one-shot draw-set log per model load.
