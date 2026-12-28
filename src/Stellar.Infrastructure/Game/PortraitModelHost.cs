@@ -246,10 +246,13 @@ internal sealed partial class PortraitModelHost
         return list;
     }
 
-    // Face the model at the camera. The cmd renderer places the camera at world -Z of the model; this mesh's
-    // FRONT is along its local -Z, so yaw 0 (not 180) turns the front toward the camera (180 showed the back).
+    // Face the model at the camera. The cmd renderer places the camera at world -Z of the model (azimuth 0); the
+    // mesh FRONT is Unity-standard local +Z, so yaw 180 turns it toward the camera — the same yaw the game's own UI
+    // model views use (camerasys_view.lua:327, camerasys_main_pc_view.lua:2765, battle_pass_buy_permit_view.lua:483).
+    // The old "front is -Z → yaw 0" belief came from the renderer's double depth conversion + inverted culling,
+    // which drew the FAR surfaces: at yaw 0 the camera saw the back but it rendered like a mirrored front.
     private void PlaceModelFacingCamera(object model)
-        => PortraitReflect.Invoke(model, "SetAttrGoRotation", Quaternion.Euler(0f, 0f, 0f));
+        => PortraitReflect.Invoke(model, "SetAttrGoRotation", Quaternion.Euler(0f, 180f, 0f));
 
     // Cap the model at the UI LOD (EModelLod.EUi = 0) — full detail. NOTE: this cap alone does NOT stop the
     // weapon "resizing" jitter; the actual fix is PortraitCmdRenderer.EnforceLod re-forcing LOD0 on the Unity

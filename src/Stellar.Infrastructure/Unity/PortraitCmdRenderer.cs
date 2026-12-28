@@ -39,6 +39,7 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
     private static readonly Comparison<(Renderer R, Material M, int Sub)> ByQueue =
         (a, b) => a.M.renderQueue.CompareTo(b.M.renderQueue);
     private static readonly ShaderTagId LightModeTag = new("LightMode");
+    private static readonly int WorldSpaceCameraPosId = Shader.PropertyToID("_WorldSpaceCameraPos");
     private Action<string>? _log;
     // Optional per-frame creature-light injector, supplied by the host. Invoked right before the draw to write the
     // baked EHighNoon "creature RT light" shader globals into OUR command buffer — the RT-lit shader samples ONLY
@@ -198,6 +199,29 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
         _panOffset += rot * new Vector3(-dx * perPixel, -dy * perPixel, 0f);
     }
 
+    // Camera from orbit/zoom/pan state: world position, view matrix, and the ORTHOGRAPHIC projection — no perspective
+    // foreshortening, so orbit/tilt never distorts the model's proportions (the big-head/small-legs problem). Zoom
+    // scales the ortho half-height.
+    // ⚠️ proj is the PLAIN OpenGL-convention matrix — NOT GL.GetGPUProjectionMatrix(...). CommandBuffer.
+    // SetViewProjectionMatrices already does the platform conversion itself (depth range, reversed-Z, the
+    // render-into-texture Y flip). Converting first applied it TWICE: the Y flips cancelled (looked upright — the old
+    // "renderIntoTexture:true double-flips" note), but reversed-Z applied twice makes the FARTHEST surface win the
+    // depth test → together with the old inverted culling the model read as a mirrored front view.
+    // Quick flip-back if this Unity build turns out NOT to convert here (image upside-down / depth wrong):
+    // wrap the Ortho in `GL.GetGPUProjectionMatrix(<ortho>, renderIntoTexture: false)` again.
+    private void ComputeCamera(RenderTexture rt, out Vector3 camPos, out Matrix4x4 view, out Matrix4x4 proj)
+    {
+        var rot = Quaternion.Euler(_elevation, _azimuth, 0f);
+        var lookAt = _target + _panOffset;
+        camPos = lookAt + rot * new Vector3(0f, 0f, -ViewDist);
+        view = Matrix4x4.TRS(camPos, Quaternion.LookRotation(lookAt - camPos, Vector3.up),
+                             new Vector3(1f, 1f, -1f)).inverse;
+        var aspect = (float)rt.width / rt.height;
+        var halfH = _orthoHalf / _zoom;
+        var halfW = halfH * aspect;
+        proj = Matrix4x4.Ortho(-halfW, halfW, -halfH, halfH, 0.01f, ViewDist * 2f + 20f);
+    }
+
     private void LateUpdate()
     {
         if (_rt == null || _cmd == null) return;
@@ -205,19 +229,7 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
         if (++_rescan % 12 == 0) Rescan();
         EnforceLod();   // re-pin LOD0 every frame (the game re-evaluates the clone's LOD against the main camera)
         if (_renderers.Count == 0) return;
-        var rot = Quaternion.Euler(_elevation, _azimuth, 0f);
-        var lookAt = _target + _panOffset;
-        var camPos = lookAt + rot * new Vector3(0f, 0f, -ViewDist);
-        var view = Matrix4x4.TRS(camPos, Quaternion.LookRotation(lookAt - camPos, Vector3.up),
-                                 new Vector3(1f, 1f, -1f)).inverse;
-        var aspect = (float)_rt.width / _rt.height;
-        // ORTHOGRAPHIC projection — no perspective foreshortening, so orbit/tilt never distorts the model's
-        // proportions (the big-head/small-legs problem). Zoom scales the ortho half-height. renderIntoTexture:false
-        // — on this platform (Vulkan) the true variant double-flips to upside-down.
-        var halfH = _orthoHalf / _zoom;
-        var halfW = halfH * aspect;
-        var proj = GL.GetGPUProjectionMatrix(
-            Matrix4x4.Ortho(-halfW, halfW, -halfH, halfH, 0.01f, ViewDist * 2f + 20f), renderIntoTexture: false);
+        ComputeCamera(_rt, out var camPos, out var view, out var proj);
 
         _cmd.Clear();
         _cmd.SetRenderTarget(_rt);
@@ -225,10 +237,15 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
         // BuildRenderHost), so the RT only carries the model + alpha; the model's own pixels are fully opaque.
         _cmd.ClearRenderTarget(true, true, new Color(0f, 0f, 0f, 0f));
         _cmd.SetViewProjectionMatrices(view, proj);
-        // The view matrix has a (1,1,-1) scale → negative determinant → reversed triangle winding. Unity
-        // auto-compensates culling during normal camera rendering, but for manual CommandBuffer draws we must
-        // invert culling ourselves — otherwise FRONT faces get culled and we see the model's inside-out back.
-        _cmd.SetInvertCulling(true);
+        // NO SetInvertCulling. The view matrix's (1,1,-1) Z-scale is exactly Unity's own worldToCameraMatrix
+        // convention (camera looks down -Z in view space) — it does NOT reverse on-screen winding. The old
+        // SetInvertCulling(true) culled the FRONT faces and drew only the away-facing ones (all normals pointing
+        // away from the camera → broke view-angle shading such as the stockings' sheer ramp).
+        // Camera position for view-dir shading (fresnel/rim, the socks' SocksSpecularRange/Step ramp). Without this
+        // the shader reads the LAST game camera's position (the main camera, far from our offscreen clone). No
+        // restore needed: the game's ZRenderPipeline re-sets it per camera (ZShaderPropertyId.worldSpaceCameraPos in
+        // SetPerCameraShaderVariables), and our cmd runs in LateUpdate, before any camera renders. Vector4 = no alloc.
+        _cmd.SetGlobalVector(WorldSpaceCameraPosId, new Vector4(camPos.x, camPos.y, camPos.z, 1f));
         // Write the fixed EHighNoon creature-light globals into our cmd right before the draw — nothing interleaves
         // between this and DrawModel, so the isolated RT render is lit by the baked preset, not the ambient scene.
         _lightInjector?.Invoke(_cmd, camPos);
@@ -238,14 +255,47 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
         // creature pass renders with our portrait profile. Recorded here (post-draw), the portrait itself is
         // unaffected — its draw was captured between the injector's push and this one.
         _lightRestorer?.Invoke(_cmd, camPos);
-        _cmd.SetInvertCulling(false);
         Graphics.ExecuteCommandBuffer(_cmd);
         // Regenerate mips after drawing so the RawImage's downscale samples a properly box-averaged level
         // (the RT is created mipmapped + Trilinear; autoGenerateMips is off because it doesn't fire for a
         // CommandBuffer draw, so we drive it explicitly each frame). This is what makes the 3×-supersampled
         // portrait read smooth rather than rough on shrink (user-flagged 2026-06-13).
         if (_rt.useMipMap) _rt.GenerateMips();
-        if (++_frame == 120) _log?.Invoke($"[Portrait] drew {_drawItems.Count} submeshes into RT (creature-lit)");
+        if (++_frame == 120)
+        {
+            _log?.Invoke($"[Portrait] drew {_drawItems.Count} submeshes into RT (creature-lit)");
+            LogDrawSet();   // one-shot per model load (frame resets in SetTargets) — after late clothing streamed in
+        }
+    }
+
+    // ONE-SHOT diagnostic (runs once per model load, never per frame): every renderer we draw, each material's
+    // shader / queue / passes, and per pass its LightMode tag + whether DrawModel actually draws it (depth / colour).
+    // Mirrors DrawModel's predicates exactly so a skipped pass (e.g. a stockings overlay layer on an unrecognised
+    // LightMode) is visible. Allocates strings — fine, it's a single burst at load.
+    private void LogDrawSet()
+    {
+        if (_log is null) return;
+        try
+        {
+            foreach (var (r, m, sub) in _drawItems)
+            {
+                var sh = m.shader;
+                var pc = sh != null ? sh.passCount : 0;
+                _log($"[Portrait] draw: r='{r.name}' go='{r.gameObject.name}' sub={sub} mat='{m.name}' " +
+                     $"shader='{(sh != null ? sh.name : "?")}' queue={m.renderQueue} passes={pc}");
+                if (sh == null) continue;
+                var anyColor = false;
+                for (var p = 0; p < pc; p++) if (IsForwardColor(sh.FindPassTagValue(p, LightModeTag).name)) anyColor = true;
+                for (var p = 0; p < pc; p++)
+                {
+                    var lm = sh.FindPassTagValue(p, LightModeTag).name;
+                    var depth = m.renderQueue < 2500 && IsDepth(lm);
+                    var color = IsForwardColor(lm) || (!anyColor && p == 0);
+                    _log($"[Portrait]   pass {p} LightMode='{lm}' drawn={(depth ? "depth" : color ? "color" : "NO")}");
+                }
+            }
+        }
+        catch (Exception ex) { _log($"[Portrait] draw-set dump threw: {ex.Message}"); }
     }
 
     // Collect (renderer, material, submesh) draw items, sort by render queue, and draw in two phases.
