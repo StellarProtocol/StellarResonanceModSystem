@@ -434,6 +434,11 @@ public sealed record GameTextureElement(Func<object?> Texture, int Width, int He
     /// use it to render an icon exactly like a stretched RawImage cell elsewhere (e.g. the meter's debuff tiles).
     /// Default false = aspect-preserving letterbox.</summary>
     public bool Fill { get; init; }
+    /// <summary>fw 2.44.0+: a live opacity (0..1, clamped) for the icon — e.g. dim an offline member's class icon to
+    /// ~0.45. Polled with <see cref="Texture"/> while visible and written to the image's alpha only when the value
+    /// changes. Return a cached, allocation-free delegate. Null (default) = fully opaque, exactly as before.
+    /// Init property (binary-compatible).</summary>
+    public Func<float>? Opacity { get; init; }
 }
 
 /// <summary>Sub-rect of a packed atlas PNG — the <c>DrawTextureWithTexCoords</c> analog. <paramref name="Atlas"/> is

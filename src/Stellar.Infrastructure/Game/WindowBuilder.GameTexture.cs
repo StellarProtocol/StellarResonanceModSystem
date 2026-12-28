@@ -22,14 +22,17 @@ internal sealed partial class WindowBuilder
         public Func<UvRect>? Uv;
         public float Width, Height;
         public bool Fill;
+        public Func<float>? Opacity;
         private object? _lastTex;
         private UvRect _lastUv;
         private bool _init;
+        private float _lastAlpha = 1f;   // RawImage starts white/opaque, so 1 = "nothing written yet" is accurate
         public BubbleBinding? Owner;   // enclosing bubble: an aspect-fit resize changes its content → re-measure it
 
         public void Apply()
         {
             if (Raw == null || !Raw.gameObject.activeInHierarchy) return;
+            if (Opacity != null) ApplyAlpha();   // before the tex/uv early-out: alpha changes on its own (member goes offline)
             var tex = Texture();
             var uv = Uv != null ? Uv() : new UvRect(0f, 0f, 1f, 1f);
             var texChanged = !ReferenceEquals(tex, _lastTex);
@@ -47,6 +50,17 @@ internal sealed partial class WindowBuilder
             if (Fill) { Raw.rectTransform.sizeDelta = new Vector2(Width, Height); return; }
             float srcW = uv.W * t.width, srcH = uv.H * t.height;
             Raw.rectTransform.sizeDelta = AspectFit(Width, Height, srcW, srcH);
+        }
+
+        // Poll-diffed: Graphic.color re-meshes the icon, so write only when the value changes (no per-frame dirtying).
+        private void ApplyAlpha()
+        {
+            var a = Mathf.Clamp01(Opacity!());
+            if (a == _lastAlpha) return;
+            _lastAlpha = a;
+            var c = Raw.color;
+            c.a = a;
+            Raw.color = c;
         }
 
         private static Vector2 AspectFit(float boxW, float boxH, float srcW, float srcH)
@@ -79,7 +93,8 @@ internal sealed partial class WindowBuilder
         raw.raycastTarget = false;
         raw.enabled = false;   // hidden until the first non-null texture arrives
         token.GameTextures.Add(new GameTextureBinding
-            { Raw = raw, Texture = gt.Texture, Uv = gt.Uv, Width = gt.Width, Height = gt.Height, Fill = gt.Fill });
+            { Raw = raw, Texture = gt.Texture, Uv = gt.Uv, Width = gt.Width, Height = gt.Height, Fill = gt.Fill,
+              Opacity = gt.Opacity });
     }
 
     // Builds a stencil Mask child of box whose graphic is a baked rounded-white sprite; returns its transform
