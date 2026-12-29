@@ -14,6 +14,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+### Fixed
+- Skills used while transformed by the Lucy and Natsu imagines now show their real names in mod tools (e.g. Celestial Guardian, Fire Dragon's Roar) instead of internal labels like "Lucy SKILL_02".
+### Developer notes
+- New `tools/gametext/design_supplement_imagine_transform.en.tsv` (20 labels): skills 2501-2507 / 2601-2606 and the Lucy/Natsu transformation buffs (2110161-2110168) get curated English design names, sourced from the imagine `SkillTable[3982/3983].Desc` text (KB `SkillCD-Tracking.md`). `GameText.en.tsv.zst` regenerated; only those 20 rows changed. Rimuru (2701-2708) unchanged: no English source in this build.
+
 ## [2.44.0] - 2026-12-28
 _**2.44.0** (minor) — game icons in mod windows can be faded, and character portraits face the right way. Additive API (`GameTextureElement.Opacity`); plugins built for older frameworks keep working unchanged. Portrait fix in-game validated on SEA 2026-12-28 (EntityInspector: left/right, sheer stockings, side-view depth). `Opacity` built and deployed; its first user (EntityInspector offline party icons) not yet seen in game._
 ### Added
