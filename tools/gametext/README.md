@@ -16,7 +16,7 @@ The inputs live in the mod workspace, not in this repo (paths relative to the wo
 | `--talent-table` | `Knowledge Base/Resources/<build>/tables/TalentTable.json` | Chinese `Des` → official `TalentName` (official terms only, e.g. 钢制喙 → "Steel Beak") |
 | `--season-talent-table` | `Knowledge Base/Resources/<build>/tables/SeasonTalentEffectOrdinaryTable.json` (optional) | Psychoscope effects: official effect `Name` ↔ the Chinese `NameDesign` of the buff it grants (`Effect` `[3, buffId, n]`), e.g. 虚妄裁定 → "Shattered Illusion". A buff id reused by two seasons' effects with different names is a tie and dropped |
 | `--design-tsv` | `StellarRaidManagerPlugin/Data/DeathRecapDesignNames.en.tsv` (RaidManager `main`; the old Experiment copy is a strict subset) | `<chinese design label>\t<english>` for 13.5k labels (1,854 of them Season 4) — skills and buffs the community dump lacks |
-| `--design-supplement` | `design_supplement_s4.en.tsv` **in this folder** (repeatable) | `<chinese design label>\t<english>` for labels nothing above can translate (470 Season 4 labels; also Psychoscope labels the official terms can't reach, e.g. the 【梦幻箭雨】 "Dreamlike Arrow Rain" family). An exact entry wins over the whole chain; never used as a fragment. Lines without a tab are comments |
+| `--design-supplement` | `design_supplement_s4.en.tsv` and `design_supplement_imagine_transform.en.tsv` **in this folder** (repeatable) | `<chinese design label>\t<english>` for labels nothing above can translate (470 Season 4 labels; also Psychoscope labels the official terms can't reach, e.g. the 【梦幻箭雨】 "Dreamlike Arrow Rain" family). An exact entry wins over the whole chain; never used as a fragment. Lines without a tab are comments. The imagine-transform file names the Lucy/Natsu transformation skills (2501-2507, 2601-2606) and buffs from the imagine's `Desc` text (`露西SKILL_02` → "Celestial Guardian (Lucy)") |
 
 `<build>` = the folder matching the installed game binary (`release_4.7_v1.0.46838.0` = Season 4 when this was generated,
 2026-12-25).
@@ -79,6 +79,7 @@ python -X utf8 tools-path/build_gametext.py \
   --season-talent-table "Knowledge Base/Resources/release_4.7_v1.0.46838.0/tables/SeasonTalentEffectOrdinaryTable.json" \
   --design-tsv  StellarRaidManagerPlugin/Data/DeathRecapDesignNames.en.tsv \
   --design-supplement tools-path/design_supplement_s4.en.tsv \
+  --design-supplement tools-path/design_supplement_imagine_transform.en.tsv \
   --out         StellarResonanceModSystem/src/Stellar.Application/Resources/GameText.en.tsv.zst
 ```
 
