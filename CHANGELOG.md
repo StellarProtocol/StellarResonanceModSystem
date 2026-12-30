@@ -14,6 +14,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+### Fixed
+- Dragging a character portrait turns the character the way you drag again.
+### Developer notes
+- Portrait orbit: both signs in `PortraitCmdRenderer.Orbit` flipped, because since 2.44.0 the near surface is drawn instead of the far one. Speeds and the elevation clamp are unchanged.
+
 ## [2.44.0] - 2026-12-28
 _**2.44.0** (minor) — game icons in mod windows can be faded, and character portraits face the right way. Additive API (`GameTextureElement.Opacity`); plugins built for older frameworks keep working unchanged. Portrait fix in-game validated on SEA 2026-12-28 (EntityInspector: left/right, sheer stockings, side-view depth). `Opacity` built and deployed; its first user (EntityInspector offline party icons) not yet seen in game._
 ### Added

@@ -181,11 +181,14 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
         }
     }
 
-    /// <summary>Orbit the camera around the model — dx spins (azimuth), dy tilts (elevation).</summary>
+    /// <summary>Orbit the camera around the model — dx spins (azimuth), dy tilts (elevation; dy &gt; 0 = pointer up).
+    /// The near surface follows the pointer, so the camera goes the other way: +azimuth moves it left (the surface
+    /// slides right), -elevation lowers it (the surface slides up). The opposite signs only looked right while the
+    /// draw showed the FAR surface (before the 2.44.0 mirror fix).</summary>
     public void Orbit(float dx, float dy)
     {
-        _azimuth -= dx * 0.5f;
-        _elevation = Mathf.Clamp(_elevation + dy * 0.3f, -25f, 50f);
+        _azimuth += dx * 0.5f;
+        _elevation = Mathf.Clamp(_elevation - dy * 0.3f, -25f, 50f);
     }
 
     /// <summary>Zoom — positive delta moves closer.</summary>
