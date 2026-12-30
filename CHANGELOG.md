@@ -20,6 +20,7 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The character's face in a portrait is no longer in shadow.
 ### Developer notes
 - Portrait orbit: both signs in `PortraitCmdRenderer.Orbit` flipped, because since 2.44.0 the near surface is drawn instead of the far one. Speeds and the elevation clamp are unchanged.
+- Portrait light isolation: `_CameraLight2World` is a float flag, so it is now captured and restored as a float instead of a matrix. Not yet validated in game.
 - Portrait light: `_CameraLightParm` = (0, 0, -180, 1) is set on the drawn materials, as the game's own preview pass does, and put back right after the draw (model materials are pooled). The one-shot draw-set log now shows whether each material has the property and its previous value. **Not yet validated in game.**
 
 ## [2.44.0] - 2026-12-28

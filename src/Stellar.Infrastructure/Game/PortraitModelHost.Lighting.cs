@@ -198,7 +198,7 @@ internal sealed partial class PortraitModelHost
     // fields — these ids ARE exactly what SwitchLightType sets. Resolve their int VALUES once (property-first).
     private const string IdSun   = "CreatureSunLightColor";     // @0x0  Vector4/Color global
     private const string IdMain1 = "CreatureMainLightParam1";   // @0x4  Vector4 global
-    private const string IdCam2W = "CameraLight2World";         // @0x8  Matrix4x4 global
+    private const string IdCam2W = "CameraLight2World";         // @0x8  FLOAT flag (1 = preview light on), not a matrix despite the name
     private const string IdSky   = "CreatureSkyLightColor";     // @0xC  Vector4/Color global
     private const string IdMain2 = "CreatureMainLightParam2";   // @0x10 Vector4 global
 
@@ -206,9 +206,9 @@ internal sealed partial class PortraitModelHost
     private bool _globalIdsOk;                                   // true = all 5 int id handles resolved
     private int _idSun, _idMain1, _idCam2W, _idSky, _idMain2;
 
-    private bool _worldGlobalsCaptured;                         // true = the 4 vectors + matrix below hold world values
+    private bool _worldGlobalsCaptured;                         // true = the 4 vectors + flag below hold world values
     private Vector4 _wSun, _wMain1, _wSky, _wMain2;
-    private Matrix4x4 _wCam2World;
+    private float _wCam2World;
 
     // Resolve the 5 static int id HANDLES once (property-first, field-fallback, Public|Static — same scheme as
     // the value statics). All-or-nothing: a partial set can't safely restore, so require all 5. Never fatal.
@@ -259,7 +259,7 @@ internal sealed partial class PortraitModelHost
             _wMain1     = Shader.GetGlobalVector(_idMain1);
             _wSky       = Shader.GetGlobalVector(_idSky);
             _wMain2     = Shader.GetGlobalVector(_idMain2);
-            _wCam2World = Shader.GetGlobalMatrix(_idCam2W);
+            _wCam2World = Shader.GetGlobalFloat(_idCam2W);
             _worldGlobalsCaptured = true;
         }
         catch (Exception ex) { Warn($"CaptureWorldGlobals threw: {PortraitReflect.Unwrap(ex)}"); }
@@ -277,7 +277,7 @@ internal sealed partial class PortraitModelHost
             cmd.SetGlobalVector(_idMain1, _wMain1);
             cmd.SetGlobalVector(_idSky,   _wSky);
             cmd.SetGlobalVector(_idMain2, _wMain2);
-            cmd.SetGlobalMatrix(_idCam2W, _wCam2World);
+            cmd.SetGlobalFloat(_idCam2W, _wCam2World);
         }
         catch (Exception ex) { Warn($"RestoreWorldGlobals threw: {PortraitReflect.Unwrap(ex)}"); }
     }
