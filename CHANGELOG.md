@@ -15,6 +15,9 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > summary line under the version heading is also repo-only.
 
 ## [Unreleased]
+
+## [2.44.1] - 2026-12-31
+_**2.44.1** (patch) — character portraits turn the way you drag and the face is lit again; Lucy and Natsu transformation skills show their real names. No API change, no plugin rebuild. In-game validated on SEA 2026-12-31._
 ### Fixed
 - Dragging a character portrait turns the character the way you drag again.
 - The character's face in a portrait is no longer in shadow.
