@@ -40,6 +40,12 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
         (a, b) => a.M.renderQueue.CompareTo(b.M.renderQueue);
     private static readonly ShaderTagId LightModeTag = new("LightMode");
     private static readonly int WorldSpaceCameraPosId = Shader.PropertyToID("_WorldSpaceCameraPos");
+    // The game's preview pass (ZModelSnapshotRenderPass) sets this constant on every material before each preview draw.
+    // It is per material, not a global. Without it the shader presumably lights the model from the world sun direction,
+    // which leaves the face in shadow.
+    private static readonly int CameraLightParmId = Shader.PropertyToID("_CameraLightParm");
+    private static readonly Vector4 CameraLightParm = new(0f, 0f, -180f, 1f);
+    private readonly List<(Material M, Vector4 Before)> _savedLightParm = new();   // reused every frame (no allocation)
     private Action<string>? _log;
     // Optional per-frame creature-light injector, supplied by the host. Invoked right before the draw to write the
     // baked EHighNoon "creature RT light" shader globals into OUR command buffer — the RT-lit shader samples ONLY
@@ -258,7 +264,9 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
         // creature pass renders with our portrait profile. Recorded here (post-draw), the portrait itself is
         // unaffected — its draw was captured between the injector's push and this one.
         _lightRestorer?.Invoke(_cmd, camPos);
-        Graphics.ExecuteCommandBuffer(_cmd);
+        // The buffer reads material values when it EXECUTES, not when it is recorded, so the set/restore wraps this call.
+        try { ApplyCameraLightParm(); Graphics.ExecuteCommandBuffer(_cmd); }
+        finally { RestoreCameraLightParm(); }
         // Regenerate mips after drawing so the RawImage's downscale samples a properly box-averaged level
         // (the RT is created mipmapped + Trilinear; autoGenerateMips is off because it doesn't fire for a
         // CommandBuffer draw, so we drive it explicitly each frame). This is what makes the 3×-supersampled
@@ -269,6 +277,30 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
             _log?.Invoke($"[Portrait] drew {_drawItems.Count} submeshes into RT (creature-lit)");
             LogDrawSet();   // one-shot per model load (frame resets in SetTargets) — after late clothing streamed in
         }
+    }
+
+    // Set the preview light direction on the materials we draw, for the duration of our own execute only. The game POOLS
+    // model materials (ZResource.Utility.MaterialPool) and model objects, so a value left behind could reach a world
+    // character once our model is recycled. Executing is immediate and no camera renders in between, so putting the old
+    // value back straight after keeps the world untouched even if a material is shared right now.
+    // A material that doesn't declare the property is skipped: once set there, it could not be unset again.
+    private void ApplyCameraLightParm()
+    {
+        _savedLightParm.Clear();
+        foreach (var (_, m, _) in _drawItems)
+        {
+            if (!m.HasProperty(CameraLightParmId)) continue;
+            _savedLightParm.Add((m, m.GetVector(CameraLightParmId)));
+            m.SetVector(CameraLightParmId, CameraLightParm);
+        }
+    }
+
+    // Reverse order: a material drawn for several submeshes is saved more than once, and its FIRST save is the original.
+    private void RestoreCameraLightParm()
+    {
+        for (var i = _savedLightParm.Count - 1; i >= 0; i--)
+            _savedLightParm[i].M.SetVector(CameraLightParmId, _savedLightParm[i].Before);
+        _savedLightParm.Clear();
     }
 
     // ONE-SHOT diagnostic (runs once per model load, never per frame): every renderer we draw, each material's
@@ -286,6 +318,10 @@ public sealed class PortraitCmdRenderer : MonoBehaviour
                 var pc = sh != null ? sh.passCount : 0;
                 _log($"[Portrait] draw: r='{r.name}' go='{r.gameObject.name}' sub={sub} mat='{m.name}' " +
                      $"shader='{(sh != null ? sh.name : "?")}' queue={m.renderQueue} passes={pc}");
+                // Runs after RestoreCameraLightParm, so this is the game's own value, not ours. declared=False → not lit by us.
+                var declared = m.HasProperty(CameraLightParmId);
+                _log($"[Portrait]   _CameraLightParm declared={declared} " +
+                     $"before={(declared ? m.GetVector(CameraLightParmId).ToString() : "-")}");
                 if (sh == null) continue;
                 var anyColor = false;
                 for (var p = 0; p < pc; p++) if (IsForwardColor(sh.FindPassTagValue(p, LightModeTag).name)) anyColor = true;
