@@ -20,8 +20,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The character's face in a portrait is no longer in shadow.
 ### Developer notes
 - Portrait orbit: both signs in `PortraitCmdRenderer.Orbit` flipped, because since 2.44.0 the near surface is drawn instead of the far one. Speeds and the elevation clamp are unchanged.
-- Portrait light isolation: `_CameraLight2World` is a float flag, so it is now captured and restored as a float instead of a matrix. Not yet validated in game.
-- Portrait light: `_CameraLightParm` = (0, 0, -180, 1) is set on the drawn materials, as the game's own preview pass does, and put back right after the draw (model materials are pooled). The one-shot draw-set log now shows whether each material has the property and its previous value. **Not yet validated in game.**
+- Portrait light isolation: `_CameraLight2World` is a float flag, so it is now captured and restored as a float instead of a matrix. In-game validated on SEA 2026-12-31.
+- Portrait light: `_CameraLightParm` = (0, 0, -180, 1) is set on the drawn materials, as the game's own preview pass does, and put back right after the draw (model materials are pooled). The one-shot draw-set log now shows whether each material has the property and its previous value. In-game validated on SEA 2026-12-31.
 
 ## [2.44.0] - 2026-12-28
 _**2.44.0** (minor) — game icons in mod windows can be faded, and character portraits face the right way. Additive API (`GameTextureElement.Opacity`); plugins built for older frameworks keep working unchanged. Portrait fix in-game validated on SEA 2026-12-28 (EntityInspector: left/right, sheer stockings, side-view depth). `Opacity` built and deployed; its first user (EntityInspector offline party icons) not yet seen in game._
