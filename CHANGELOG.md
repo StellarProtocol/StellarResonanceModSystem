@@ -14,6 +14,20 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 > ignores it, so it stays visible on GitHub but never reaches the launcher. The italic
 > summary line under the version heading is also repo-only.
 
+## [Unreleased]
+
+## [2.44.1] - 2026-12-31
+_**2.44.1** (patch) — character portraits turn the way you drag and the face is lit again; Lucy and Natsu transformation skills show their real names. No API change, no plugin rebuild. In-game validated on SEA 2026-12-31._
+### Fixed
+- Dragging a character portrait turns the character the way you drag again.
+- The character's face in a portrait is no longer in shadow.
+- Skills used while transformed by the Lucy and Natsu imagines now show their real names in mod tools (e.g. Celestial Guardian, Fire Dragon's Roar) instead of internal labels like "Lucy SKILL_02".
+### Developer notes
+- Portrait orbit: both signs in `PortraitCmdRenderer.Orbit` flipped, because since 2.44.0 the near surface is drawn instead of the far one. Speeds and the elevation clamp are unchanged.
+- Portrait light isolation: `_CameraLight2World` is a float flag, so it is now captured and restored as a float instead of a matrix. In-game validated on SEA 2026-12-31.
+- Portrait light: `_CameraLightParm` = (0, 0, -180, 1) is set on the drawn materials, as the game's own preview pass does, and put back right after the draw (model materials are pooled). The one-shot draw-set log now shows whether each material has the property and its previous value. In-game validated on SEA 2026-12-31.
+- New `tools/gametext/design_supplement_imagine_transform.en.tsv` (20 labels): skills 2501-2507 / 2601-2606 and the Lucy/Natsu transformation buffs (2110161-2110168) get curated English design names, sourced from the imagine `SkillTable[3982/3983].Desc` text (KB `SkillCD-Tracking.md`). `GameText.en.tsv.zst` regenerated; only those 20 rows changed. Rimuru (2701-2708) unchanged: no English source in this build.
+
 ## [2.44.0] - 2026-12-28
 _**2.44.0** (minor) — game icons in mod windows can be faded, and character portraits face the right way. Additive API (`GameTextureElement.Opacity`); plugins built for older frameworks keep working unchanged. Portrait fix in-game validated on SEA 2026-12-28 (EntityInspector: left/right, sheer stockings, side-view depth). `Opacity` built and deployed; its first user (EntityInspector offline party icons) not yet seen in game._
 ### Added

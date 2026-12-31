@@ -1,0 +1,29 @@
+# Transformation-imagine design-label supplement for build_gametext.py --design-supplement (2026-12-29,
+# release_4.7_v1.0.46838.0). <chinese design label><TAB><english>. Lines without a tab (like these) are ignored.
+# While transformed by the Lucy (3982/3986) / Natsu (3983/3987) imagines the player uses skills 2501-2507 / 2601-2606,
+# whose SkillTable Name is the filler 场地标记01, so only the design label (露西SKILL_02 → "Lucy SKILL_02") was shown.
+# The real English names exist only as text on the parent imagine: SkillTable[3982/3983].Desc lists them in slot
+# order (SKILL_01, SKILL_02, UTR_SKILL), cross-checked against SkillEffectTable[398201].SkillAttrDes damage ids.
+# Research: Knowledge Base/SkillCD-Tracking.md "Transformation-imagine skills have NO real name in the data".
+# House format "<Name> (Lucy)" / "<Name> (Natsu)" (never "Nazz"). Rimuru (利姆鲁, 2701-2708) has no English source
+# in this build and is left to the normal chain.
+露西ATK_01	Basic Attack I (Lucy)
+露西ATK_02	Basic Attack II (Lucy)
+露西ATK_03	Basic Attack III (Lucy)
+露西SKILL_01	Fleuve d'Étoiles (Lucy)
+露西SKILL_02	Celestial Guardian (Lucy)
+露西UTR_SKILL	Aqua Metria (Lucy)
+露西大招召唤兽	Aqua Metria Summon (Lucy)
+露西-变身	Transformation (Lucy)
+露西找目标添加debuff	Target Search adds Debuff (Lucy)
+露西添加护盾	Add Shield (Lucy)
+纳兹ATK_01	Basic Attack I (Natsu)
+纳兹ATK_02	Basic Attack II (Natsu)
+纳兹ATK_03	Basic Attack III (Natsu)
+纳兹SKILL_01	Fire Dragon's Iron Fist (Natsu)
+纳兹SKILL_02	Fire Dragon's Wing Attack (Natsu)
+纳兹UTR_SKILL	Fire Dragon's Roar (Natsu)
+纳兹-变身	Transformation (Natsu)
+纳兹叠层计数	Stack Count (Natsu)
+纳兹龙之力buff	Dragon Force (Natsu)
+纳兹龙之力5层消耗后添加全冷却缩减	Dragon Force 5 Stacks Consumed adds Full Cooldown Reduction (Natsu)
